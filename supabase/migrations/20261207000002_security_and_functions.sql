@@ -389,8 +389,10 @@ revoke execute on function public.bootstrap_account() from public, anon;
 revoke execute on function public.save_treatment(uuid, jsonb) from public, anon;
 revoke execute on function public.register_product_purchase(uuid, numeric, numeric, date, boolean) from public, anon;
 revoke execute on function public.anonymize_client(uuid) from public, anon;
-revoke execute on function public.refresh_maintenance_cycle(uuid, uuid) from public, anon;
-grant execute on function public.refresh_maintenance_cycle(uuid, uuid) to authenticated;
+-- Funções internas usadas apenas por triggers (SECURITY DEFINER): não expostas na API.
+revoke execute on function public.refresh_maintenance_cycle(uuid, uuid) from public, anon, authenticated;
+revoke execute on function public.treatments_refresh_maintenance() from public, anon, authenticated;
+revoke execute on function public.treatment_products_apply() from public, anon, authenticated;
 
 grant execute on function public.bootstrap_account() to authenticated;
 grant execute on function public.save_treatment(uuid, jsonb) to authenticated;

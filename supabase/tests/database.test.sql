@@ -1,7 +1,7 @@
 -- Testes da base de dados (pgTAP). Executar com: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(49);
+select plan(51);
 
 -- Utilizadores de teste ------------------------------------------------------
 insert into auth.users (id, email, aud, role, instance_id)
@@ -242,6 +242,13 @@ select lives_ok($$ select public.anonymize_client('aaaaaaaa-0000-0000-0000-00000
 select is((select full_name || coalesce(phone, '') from public.clients
             where id = 'aaaaaaaa-0000-0000-0000-000000000001'),
           'Cliente anonimizada', 'dados pessoais removidos na anonimização');
+
+-- Eliminar a conta apaga tudo em cascata (o caminho real via Auth Admin API é coberto pelo E2E)
+reset role;
+select lives_ok($$ delete from auth.users where id = '11111111-1111-1111-1111-111111111111' $$,
+  'eliminar a conta funciona em cascata (triggers de stock/manutenção)');
+select is((select count(*)::int from public.clients where owner_id = '11111111-1111-1111-1111-111111111111'), 0,
+  'dados da conta eliminados');
 
 select * from finish();
 rollback;

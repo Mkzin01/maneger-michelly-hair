@@ -1,0 +1,106 @@
+@import '@fontsource-variable/inter';
+@import '@fontsource/cormorant-garamond/500.css';
+@import '@fontsource/cormorant-garamond/600.css';
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: 'Cormorant Garamond', ui-serif, Georgia, serif;
+
+  --color-ivory: #faf7f2;
+  --color-sand: #f3ede5;
+  --color-sand-deep: #ebe2d6;
+  --color-line: #e6ddd1;
+  --color-ink: #2a2420;
+  --color-ink-soft: #685d55;
+  --color-ink-faint: #9a8f86;
+
+  --color-rose-50: #f8efeb;
+  --color-rose-100: #f0ddd5;
+  --color-rose-200: #e2bfb1;
+  --color-rose-500: #a86f5b;
+  --color-rose-600: #95604d;
+  --color-rose-700: #7c4f40;
+
+  --color-gold: #b8956a;
+  --color-gold-soft: #f4ecdf;
+
+  --color-success: #4f7458;
+  --color-success-soft: #e8f0e8;
+  --color-warning: #a3742c;
+  --color-warning-soft: #f7eedd;
+  --color-danger: #a84a42;
+  --color-danger-soft: #f6e4e1;
+  --color-info: #4f6786;
+  --color-info-soft: #e6ecf3;
+
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.75rem;
+
+  --shadow-soft: 0 1px 2px rgb(42 36 32 / 0.04), 0 4px 16px -4px rgb(42 36 32 / 0.06);
+  --shadow-lift: 0 2px 6px rgb(42 36 32 / 0.06), 0 16px 40px -12px rgb(42 36 32 / 0.18);
+
+  --animate-fade-in: fade-in 180ms ease-out;
+  --animate-slide-up: slide-up 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-scale-in: scale-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes slide-up {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes scale-in {
+    from { opacity: 0; transform: scale(0.97); }
+    to { opacity: 1; transform: scale(1); }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-ivory text-ink font-sans antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+    overscroll-behavior-y: none;
+  }
+  h1, h2, h3 {
+    @apply font-display text-ink;
+    letter-spacing: -0.01em;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-rose-500;
+  }
+  input, select, textarea, button { font: inherit; }
+  /* Evita o zoom automático do iOS em campos de formulário */
+  input, select, textarea { font-size: 16px; }
+  @media (min-width: 768px) {
+    input, select, textarea { font-size: 15px; }
+  }
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

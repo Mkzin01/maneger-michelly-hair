@@ -1,0 +1,525 @@
+/**
+ * Testes end-to-end do Michelly Hair Manager contra um Supabase LOCAL.
+ *
+ * Pré-requisitos:
+ *   npx supabase start            (stack local)
+ *   npm run dev                   (app em http://localhost:5173 com .env.local a apontar ao stack local)
+ *   export SUPABASE_URL=... SUPABASE_ANON_KEY=... SUPABASE_SERVICE_ROLE_KEY=...   (de `npx supabase status -o env`)
+ *
+ * A chave service_role é usada APENAS aqui para criar utilizadores de teste no stack local.
+ */
+import { createRequire } from 'node:module'
+import { mkdirSync } from 'node:fs'
+import { createClient } from '@supabase/supabase-js'
+
+const require = createRequire(import.meta.url)
+let pw
+try { pw = require('playwright') } catch { pw = require('/opt/node-tools/node_modules/playwright') }
+
+const APP = process.env.APP_URL ?? 'http://localhost:5173'
+const URL_ = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321'
+const ANON = process.env.SUPABASE_ANON_KEY
+const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY
+if (!ANON || !SERVICE) {
+  console.error('Defina SUPABASE_ANON_KEY e SUPABASE_SERVICE_ROLE_KEY (npx supabase status -o env).')
+  process.exit(2)
+}
+if (!/127\.0\.0\.1|localhost/.test(URL_)) {
+  console.error('Por segurança, os testes E2E só correm contra um Supabase local.')
+  process.exit(2)
+}
+
+const OUT = new URL('./output/', import.meta.url).pathname
+mkdirSync(OUT, { recursive: true })
+
+const EMAIL = 'michelly.e2e@example.test'
+const PASSWORD = 'Salao2026seguro'
+const INTRUDER = 'intrusa.e2e@example.test'
+
+const results = []
+async function step(name, fn) {
+  const t = Date.now()
+  try {
+    await fn()
+    results.push({ name, ok: true })
+    console.log(`  ✓ ${name} (${Date.now() - t} ms)`)
+  } catch (e) {
+    results.push({ name, ok: false, error: e.message })
+    if (globalThis.__page) await globalThis.__page.screenshot({ path: `${OUT}falha-${results.length}.png` }).catch(() => {})
+    console.log(`  ✗ ${name}\n      ${e.message.split('\n')[0]}`)
+  }
+}
+function assert(cond, msg) { if (!cond) throw new Error(msg) }
+
+const lisbonToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(new Date())
+const addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
+const today = lisbonToday()
+
+// --- Preparação: utilizadores de teste -------------------------------------
+const admin = createClient(URL_, SERVICE, { auth: { persistSession: false } })
+async function resetUser(email, password) {
+  const { data } = await admin.auth.admin.listUsers({ perPage: 1000 })
+  for (const u of data.users.filter((u) => u.email === email)) {
+    // remove ficheiros privados do utilizador antes de o apagar
+    const { data: files } = await admin.storage.from('client-photos').list(u.id, { limit: 1000 })
+    for (const folder of files ?? []) {
+      const { data: inner } = await admin.storage.from('client-photos').list(`${u.id}/${folder.name}`)
+      if (inner?.length) await admin.storage.from('client-photos').remove(inner.map((f) => `${u.id}/${folder.name}/${f.name}`))
+    }
+    await admin.auth.admin.deleteUser(u.id)
+  }
+  const { data: created, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true })
+  if (error) throw error
+  return created.user
+}
+
+console.log('\nMichelly Hair Manager — testes E2E\n')
+const user = await resetUser(EMAIL, PASSWORD)
+await resetUser(INTRUDER, PASSWORD)
+
+// Cliente Supabase "como a Michelly" para semear dados históricos rapidamente.
+const api = createClient(URL_, ANON, { auth: { persistSession: false } })
+
+await step('Registo público está desativado', async () => {
+  const anon = createClient(URL_, ANON, { auth: { persistSession: false } })
+  const { error } = await anon.auth.signUp({ email: 'qualquer@example.test', password: 'Abcdef123456' })
+  assert(error && /disabled|not allowed/i.test(error.message), `signUp devia falhar, obteve: ${error?.message}`)
+})
+
+await step('Sem sessão não há acesso a dados de clientes', async () => {
+  const anon = createClient(URL_, ANON, { auth: { persistSession: false } })
+  const { data, error } = await anon.from('clients').select('*')
+  assert(error || (data ?? []).length === 0, 'anónimo leu clientes')
+})
+
+// --- Browser -----------------------------------------------------------------
+const browser = await pw.chromium.launch()
+const iphone = pw.devices['iPhone 13']
+const ctx = await browser.newContext({ ...iphone, timezoneId: 'Europe/Lisbon', locale: 'pt-PT' })
+await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: APP })
+const page = await ctx.newPage()
+globalThis.__page = page
+const consoleErrors = []
+page.on('pageerror', (e) => consoleErrors.push(e.message))
+page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|400|401|403|404|406|409/.test(m.text())) consoleErrors.push(m.text()) })
+// Captura das aberturas do WhatsApp (window.open) sem sair da página.
+await page.addInitScript(() => { window.__opened = []; window.open = (u) => { window.__opened.push(String(u)); return null } })
+
+const shot = (name) => page.screenshot({ path: `${OUT}${name}.png`, fullPage: false })
+const toastText = () => page.locator('[role=status],[role=alert]').allInnerTexts()
+
+await step('Páginas internas exigem autenticação', async () => {
+  await page.goto(`${APP}/clientes`)
+  await page.waitForURL(/\/entrar/)
+  await shot('01-login')
+})
+
+await step('Login com palavra-passe errada mostra erro', async () => {
+  await page.getByLabel('Email').fill(EMAIL)
+  await page.getByLabel('Palavra-passe').fill('errada-123456')
+  await page.getByRole('button', { name: 'Entrar' }).click()
+  await page.getByText('Email ou palavra-passe incorretos.').waitFor()
+})
+
+await step('Login e criação automática do catálogo', async () => {
+  await page.getByLabel('Palavra-passe').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Entrar' }).click()
+  await page.waitForURL(/\/clientes$/)
+  await page.goto(`${APP}/`)
+  await page.getByRole('heading', { name: /Bom dia|Boa tarde|Boa noite/ }).waitFor()
+  await api.auth.signInWithPassword({ email: EMAIL, password: PASSWORD })
+  const { data } = await api.from('services').select('name')
+  assert(data.length === 9, `esperava 9 serviços, obteve ${data.length}`)
+})
+
+await step('Sessão persiste após recarregar', async () => {
+  await page.reload()
+  await page.getByRole('heading', { name: /Bom dia|Boa tarde|Boa noite/ }).waitFor()
+  await shot('02-dashboard-vazio')
+})
+
+await step('Criar produto com custo unitário automático', async () => {
+  await page.goto(`${APP}/produtos`)
+  await page.getByRole('button', { name: 'Novo produto' }).click()
+  const dlg = page.getByRole('dialog')
+  await dlg.getByLabel('Nome').fill('Tinta 7.1')
+  await dlg.getByLabel('Marca').fill('Marca X')
+  await dlg.getByLabel('Quantidade da embalagem').fill('60')
+  await dlg.getByLabel('Preço de compra (embalagem)').fill('9,00')
+  await dlg.getByText('0,15 €').waitFor()
+  await dlg.getByLabel('Quantidade disponível').fill('180')
+  await dlg.getByLabel('Stock mínimo').fill('60')
+  await dlg.getByRole('button', { name: 'Guardar' }).click()
+  await page.getByText('Produto adicionado.').waitFor()
+  await page.getByText('Tinta 7.1').waitFor()
+})
+
+await step('Adicionar cliente com consentimentos (atalho rápido)', async () => {
+  await page.goto(`${APP}/clientes`)
+  await page.getByRole('button', { name: 'Adicionar cliente' }).first().click()
+  const dlg = page.getByRole('dialog')
+  await dlg.getByLabel('Nome completo').fill('Ana Silva')
+  await dlg.getByLabel('Telefone').fill('912 345 678')
+  await dlg.getByLabel('Telefone').press('Tab')
+  await dlg.getByText('Autoriza fotografias').click()
+  await dlg.getByText('Autoriza comunicações comerciais').click()
+  await dlg.getByRole('button', { name: 'Guardar' }).click()
+  await page.waitForURL(/\/clientes\/[0-9a-f-]{36}/)
+  await page.getByRole('heading', { name: 'Ana Silva' }).waitFor()
+  const { data } = await api.from('clients').select('phone').eq('full_name', 'Ana Silva').single()
+  assert(data.phone === '+351912345678', `telefone normalizado incorretamente: ${data.phone}`)
+  const { count } = await api.from('consent_records').select('*', { count: 'exact', head: true })
+  assert(count === 2, `esperava 2 registos de consentimento, obteve ${count}`)
+})
+
+await step('Validação de formulário de cliente', async () => {
+  await page.goto(`${APP}/clientes`)
+  await page.getByRole('button', { name: 'Adicionar cliente' }).first().click()
+  const dlg = page.getByRole('dialog')
+  await dlg.getByLabel('Nome completo').fill('A')
+  await dlg.getByLabel('Telefone').fill('123')
+  await dlg.getByRole('button', { name: 'Guardar' }).click()
+  await dlg.getByText('Indique o nome completo.').waitFor()
+  await dlg.getByText(/Telefone inválido/).waitFor()
+  await dlg.getByRole('button', { name: 'Cancelar' }).click()
+})
+
+let appointmentId
+await step('Agenda: criar marcação e impedir conflito de horário', async () => {
+  await page.goto(`${APP}/agenda?dia=${today}`)
+  await page.getByRole('button', { name: 'Nova marcação' }).first().click()
+  let dlg = page.getByRole('dialog')
+  await dlg.getByLabel('Cliente').fill('Ana')
+  await dlg.getByRole('option', { name: /Ana Silva/ }).click()
+  await dlg.getByLabel('Serviço').selectOption({ label: 'Retoque de raiz' })
+  await dlg.getByLabel('Data').fill(today)
+  await dlg.getByLabel('Hora').fill('09:00')
+  await dlg.getByRole('button', { name: 'Marcar' }).click()
+  await page.getByText('Marcação criada.').waitFor()
+  await page.getByText('Retoque de raiz · 90 min').waitFor()
+
+  await page.getByRole('button', { name: 'Nova marcação' }).first().click()
+  dlg = page.getByRole('dialog')
+  await dlg.getByLabel('Cliente').fill('Ana')
+  await dlg.getByRole('option', { name: /Ana Silva/ }).click()
+  await dlg.getByLabel('Serviço').selectOption({ label: 'Hidratação' })
+  await dlg.getByLabel('Data').fill(today)
+  await dlg.getByLabel('Hora').fill('09:30')
+  await dlg.getByText(/Conflito de horário/).waitFor()
+  assert(await dlg.getByRole('button', { name: 'Marcar' }).isDisabled(), 'botão devia estar desativado em conflito')
+  await dlg.getByRole('button', { name: 'Cancelar' }).click()
+  const { data } = await api.from('appointments').select('id').single()
+  appointmentId = data.id
+  await shot('03-agenda-dia')
+})
+
+await step('Agenda: confirmar presença', async () => {
+  await page.getByText('Retoque de raiz · 90 min').click()
+  await page.getByRole('button', { name: 'Confirmar presença' }).click()
+  await page.getByText('Presença confirmada.').waitFor()
+  const { data } = await api.from('appointments').select('status').eq('id', appointmentId).single()
+  assert(data.status === 'confirmed', 'estado não atualizado')
+})
+
+await step('Concluir marcação → atendimento com produto, pagamento e stock', async () => {
+  await page.getByText('Retoque de raiz · 90 min').click()
+  await page.getByRole('button', { name: 'Concluir e registar atendimento' }).click()
+  await page.waitForURL(/atendimentos\/novo\?marcacao=/)
+  await page.getByText('Ana Silva').first().waitFor()
+  assert((await page.getByLabel('Valor', { exact: true }).inputValue()) === '35', 'valor previsto não pré-preenchido')
+  await page.getByLabel('Desconto').fill('5')
+  await page.getByRole('button', { name: 'Produto' }).click()
+  await page.getByLabel('Produto', { exact: true }).selectOption({ label: 'Tinta 7.1 · Marca X (180 ml)' })
+  await page.getByLabel('Quantidade').fill('30')
+  await page.getByText('4,50 €').first().waitFor()
+  await page.getByLabel('Fórmula de coloração').fill('7.1 (30 g) + oxidante 20 vol')
+  await shot('04-novo-atendimento')
+  await page.getByRole('button', { name: /Registar atendimento · 30,00/ }).click()
+  await page.waitForURL(/\/clientes\/.*tab=historico/)
+  await page.getByText('7.1 (30 g) + oxidante 20 vol').waitFor()
+  const { data: p } = await api.from('products').select('quantity_available').single()
+  assert(Number(p.quantity_available) === 150, `stock esperado 150, obteve ${p.quantity_available}`)
+  const { data: a } = await api.from('appointments').select('status').eq('id', appointmentId).single()
+  assert(a.status === 'completed', 'marcação não ficou concluída')
+  const { data: pay } = await api.from('payments').select('amount, method').single()
+  assert(Number(pay.amount) === 30 && pay.method === 'mbway', 'pagamento incorreto')
+  await shot('05-historico-cliente')
+})
+
+await step('Editar atendimento ajusta stock', async () => {
+  await page.getByRole('button', { name: 'Editar atendimento' }).click()
+  await page.getByLabel('Quantidade').fill('40')
+  await page.getByRole('button', { name: 'Guardar alterações' }).click()
+  await page.waitForURL(/tab=historico/)
+  const { data: p } = await api.from('products').select('quantity_available').single()
+  assert(Number(p.quantity_available) === 140, `stock esperado 140, obteve ${p.quantity_available}`)
+})
+
+// Dados históricos para a inteligência de manutenção (como a Michelly, via API autenticada).
+const seedClient = async (name, phone, marketing = true) => {
+  const { data, error } = await api.from('clients').insert({ full_name: name, phone, marketing_consent: marketing, photo_consent: false }).select().single()
+  if (error) throw error
+  return data
+}
+const svc = async (category) => (await api.from('services').select('id').eq('category', category).single()).data.id
+let carla, beatriz, sofia
+await step('Semear histórico: atrasada, prevista e aproximando-se', async () => {
+  carla = await seedClient('Carla Mendes', '+351913000001')
+  beatriz = await seedClient('Beatriz Costa', '+351913000002')
+  sofia = await seedClient('Sofia Reis', '+351913000003', false)
+  for (const [c, cat, days] of [[carla, 'madeixas', 140], [beatriz, 'retoque_raiz', 36], [sofia, 'hidratacao', 16], [beatriz, 'hidratacao', 5]]) {
+    const { error } = await api.rpc('save_treatment', { p_treatment_id: null, p_data: { client_id: c.id, service_id: await svc(cat), performed_on: addDays(today, -days), price: 40, payment: { amount: 40, method: 'numerario' } } })
+    if (error) throw error
+  }
+})
+
+await step('Clientes para contactar: estados e dias calculados', async () => {
+  await page.goto(`${APP}/manutencao?estado=todos`)
+  const card = (name) => page.locator('li', { has: page.getByRole('link', { name, exact: true }) }).first()
+  await card('Carla Mendes').getByText('Atrasada').waitFor()
+  await card('Carla Mendes').getByText('140', { exact: true }).waitFor()
+  const bea = page.locator('li', { has: page.getByText('Retoque de raiz', { exact: true }) }).filter({ hasText: 'Beatriz Costa' })
+  await bea.getByText('Manutenção prevista').waitFor()
+  await bea.getByText('36', { exact: true }).waitFor()
+  await card('Sofia Reis').getByText('Aproximando-se').waitFor()
+  await card('Sofia Reis').getByText('Sem consentimento comercial').waitFor()
+  await shot('06-manutencao')
+})
+
+await step('Filtros por estado e serviço', async () => {
+  await page.goto(`${APP}/manutencao?estado=atrasada`)
+  await page.getByRole('link', { name: 'Carla Mendes', exact: true }).waitFor()
+  assert(!(await page.getByRole('link', { name: 'Beatriz Costa', exact: true }).count()), 'filtro de estado falhou')
+  await page.goto(`${APP}/manutencao?estado=todos`)
+  await page.getByLabel('Filtrar por serviço').selectOption({ label: 'Hidratação' })
+  await page.getByRole('link', { name: 'Sofia Reis', exact: true }).waitFor()
+  assert(!(await page.getByRole('link', { name: 'Carla Mendes', exact: true }).count()), 'filtro de serviço falhou')
+})
+
+await step('Mensagem personalizada → WhatsApp → contacto confirmado', async () => {
+  await page.goto(`${APP}/manutencao?estado=prevista`)
+  const bea = page.locator('li', { hasText: 'Beatriz Costa' }).filter({ hasText: 'Retoque de raiz' })
+  await bea.getByRole('button', { name: 'WhatsApp' }).click()
+  const dlg = page.getByRole('dialog')
+  const msg = dlg.getByLabel('Mensagem', { exact: true })
+  await msg.waitFor()
+  const text = await msg.inputValue()
+  assert(text.startsWith('Olá, Beatriz! ❤️') && text.includes('cerca de 36 dias') && text.includes('retoque de raiz') && text.includes('Michelly Hair'), `mensagem inesperada: ${text}`)
+  assert(!text.includes('horários disponíveis'), 'não devia mencionar disponibilidade por omissão')
+  await dlg.getByText('Mencionar horários disponíveis esta semana').click()
+  assert((await msg.inputValue()).includes('Temos alguns horários disponíveis esta semana.'), 'frase de disponibilidade em falta')
+  await msg.fill((await msg.inputValue()) + ' Beijinhos!')
+  await shot('07-mensagem')
+  await dlg.getByRole('button', { name: 'Copiar' }).click()
+  await dlg.getByRole('button', { name: 'Abrir WhatsApp' }).click()
+  const opened = await page.evaluate(() => window.__opened)
+  assert(opened.length === 1 && opened[0].startsWith('https://wa.me/351913000002?text=Ol%C3%A1%2C%20Beatriz') && opened[0].includes('Beijinhos'), `link WhatsApp inválido: ${opened}`)
+  const { count: before } = await api.from('contact_history').select('*', { count: 'exact', head: true })
+  assert(before === 0, 'contacto registado antes da confirmação')
+  await dlg.getByRole('button', { name: 'Sim, registar contacto' }).click()
+  await dlg.getByText('Contacto registado').waitFor()
+  await dlg.getByRole('button', { name: 'Concluir' }).click()
+  const { data } = await api.from('contact_history').select('*').single()
+  assert(data.status === 'contactada' && data.channel === 'whatsapp' && data.reason === 'manutencao' && data.message.endsWith('Beijinhos!'), 'contacto mal registado')
+})
+
+await step('Sem consentimento comercial o WhatsApp fica bloqueado', async () => {
+  await page.goto(`${APP}/manutencao?estado=todos`)
+  await page.locator('li', { hasText: 'Sofia Reis' }).getByRole('button', { name: 'WhatsApp' }).click()
+  const dlg = page.getByRole('dialog')
+  await dlg.getByText(/não autorizou comunicações comerciais/).waitFor()
+  assert(await dlg.getByRole('button', { name: 'Abrir WhatsApp' }).isDisabled(), 'WhatsApp devia estar desativado')
+  await page.keyboard.press('Escape')
+})
+
+await step('Atualizar contacto: respondeu e marcou', async () => {
+  await page.goto(`${APP}/recuperacao`)
+  await page.getByText('Beatriz Costa').first().click()
+  const dlg = page.getByRole('dialog')
+  await dlg.getByRole('radio', { name: 'Respondeu' }).click()
+  await dlg.getByLabel('Resposta da cliente').fill('Vou ver a agenda e digo algo.')
+  await dlg.getByRole('button', { name: 'Guardar' }).click()
+  await page.getByText('Contacto atualizado.').waitFor()
+  const { data } = await api.from('contact_history').select('status,response').single()
+  assert(data.status === 'respondeu', 'estado do contacto não atualizado')
+})
+
+await step('Cliente recuperada após novo atendimento', async () => {
+  const { error } = await api.rpc('save_treatment', { p_treatment_id: null, p_data: { client_id: beatriz.id, service_id: await svc('retoque_raiz'), performed_on: today, price: 35, payment: { amount: 35, method: 'mbway' } } })
+  if (error) throw error
+  await page.goto(`${APP}/recuperacao`)
+  await page.getByText('Taxa de recuperação').waitFor()
+  await page.locator('div,button', { hasText: /^Taxa de recuperação100%/ }).first().waitFor()
+  await page.getByText(/Regressou/).first().waitFor()
+  await shot('08-recuperacao')
+  await page.goto(`${APP}/manutencao?estado=todos`)
+  const bea = page.locator('li', { hasText: 'Beatriz Costa' }).filter({ hasText: 'Retoque de raiz' })
+  await bea.getByText('Em dia').waitFor()
+})
+
+await step('Previsão individual por cliente e serviço', async () => {
+  await page.goto(`${APP}/manutencao?estado=todos`)
+  await page.locator('li', { hasText: 'Carla Mendes' }).getByRole('button', { name: 'Ajustar previsão' }).click()
+  const dlg = page.getByRole('dialog')
+  await dlg.getByLabel('Intervalo individual (dias)').fill('145')
+  await dlg.getByRole('button', { name: 'Guardar' }).click()
+  await page.getByText('Previsão de manutenção atualizada.').waitFor()
+  await page.locator('li', { hasText: 'Carla Mendes' }).getByText('Aproximando-se').waitFor()
+  await page.locator('li', { hasText: 'Carla Mendes' }).getByText(/Previsão individual da cliente: 145 dias/).waitFor()
+})
+
+await step('Fotografias privadas: carregar, ver por URL temporária, bloquear acesso público', async () => {
+  const ana = (await api.from('clients').select('id').eq('full_name', 'Ana Silva').single()).data
+  await page.goto(`${APP}/clientes/${ana.id}?tab=fotografias`)
+  await page.getByRole('button', { name: 'Adicionar' }).click()
+  const dlg = page.getByRole('dialog')
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDK+mmyAAAAABJRU5ErkJggg==', 'base64')
+  await dlg.getByTestId('photo-input').setInputFiles({ name: 'antes.png', mimeType: 'image/png', buffer: png })
+  await dlg.getByRole('button', { name: 'Guardar fotografias' }).click()
+  await page.getByText('Fotografia adicionada.').waitFor()
+  const img = page.locator('img[alt^="Antes"]').first()
+  await img.waitFor()
+  const src = await img.getAttribute('src')
+  assert(src.includes('/object/sign/client-photos/') && src.includes('token='), `URL não assinada: ${src}`)
+  const ok = await page.evaluate(async (u) => (await fetch(u)).status, src)
+  assert(ok === 200, 'URL assinada não funcionou')
+  const { data: photo } = await api.from('client_photos').select('storage_path').single()
+  const pub = await fetch(`${URL_}/storage/v1/object/public/client-photos/${photo.storage_path}`)
+  assert(pub.status >= 400, `acesso público devia falhar, obteve ${pub.status}`)
+  await shot('09-fotografias')
+})
+
+await step('Fotografia rejeitada sem consentimento (base de dados)', async () => {
+  const { error } = await api.from('client_photos').insert({ client_id: carla.id, storage_path: `${user.id}/${carla.id}/x.jpg` })
+  assert(error && error.code === '42501', `devia ser rejeitada: ${error?.code}`)
+})
+
+await step('Registar despesa e ver cálculos financeiros', async () => {
+  await page.goto(`${APP}/financeiro`)
+  await page.getByRole('button', { name: 'Despesa' }).click()
+  const dlg = page.getByRole('dialog')
+  await dlg.getByRole('radio', { name: 'Renda' }).click()
+  await dlg.getByLabel('Descrição').fill('Renda de dezembro')
+  await dlg.getByLabel('Valor').fill('400')
+  await dlg.getByRole('button', { name: 'Guardar' }).click()
+  await page.getByText('Despesa registada.').waitFor()
+  // Faturamento do mês: 30 (Ana) + 35 (Beatriz hoje) + pagamentos semeados no mês corrente
+  const monthStart = today.slice(0, 8) + '01'
+  const { data: pays } = await api.from('payments').select('amount, paid_on').gte('paid_on', monthStart)
+  const revenue = pays.reduce((s, p) => s + Number(p.amount), 0)
+  const fmt = new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(revenue).replace(/\s/g, ' ')
+  const statText = (await page.locator('main').innerText()).replace(/\s/g, ' ')
+  assert(statText.includes(fmt), `faturamento ${fmt} não encontrado`)
+  assert(statText.includes('Margem estimada') && statText.includes('Não corresponde ao lucro líquido'), 'aviso de margem em falta')
+  await shot('10-financeiro')
+})
+
+await step('Registar compra de produto (stock + despesa)', async () => {
+  await page.goto(`${APP}/produtos`)
+  await page.getByRole('button', { name: 'Registar compra' }).click()
+  const dlg = page.getByRole('dialog')
+  await dlg.getByLabel('Embalagens').fill('2')
+  await dlg.getByRole('button', { name: 'Registar' }).click()
+  await page.getByText('Entrada de stock registada.').waitFor()
+  const { data: p } = await api.from('products').select('quantity_available').single()
+  assert(Number(p.quantity_available) === 260, `stock esperado 260, obteve ${p.quantity_available}`)
+})
+
+await step('Dashboard com indicadores reais', async () => {
+  await page.goto(`${APP}/`)
+  await page.getByText('Clientes registadas').waitFor()
+  const text = await page.locator('main').innerText()
+  assert(/Clientes registadas\s*4/.test(text), 'total de clientes incorreto')
+  assert(/Manutenção atrasada\s*0/.test(text), 'contagem de atrasadas incorreta (Carla passou a ter previsão individual)')
+  assert(/Clientes recuperadas\s*1/.test(text), 'recuperadas incorreto')
+  await shot('11-dashboard')
+})
+
+await step('Pesquisa global', async () => {
+  await page.getByRole('button', { name: 'Pesquisar' }).first().click()
+  await page.getByPlaceholder(/Pesquisar clientes/).fill('carla')
+  await page.getByRole('button', { name: /Carla Mendes/ }).click()
+  await page.waitForURL(new RegExp(`/clientes/${carla.id}`))
+})
+
+await step('Exportação RGPD dos dados da cliente', async () => {
+  await page.goto(`${APP}/clientes/${carla.id}?tab=privacidade`)
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Exportar dados da cliente/ }).click()])
+  const path = await download.path()
+  const json = JSON.parse((await import('node:fs')).readFileSync(path, 'utf8'))
+  assert(json.client.full_name === 'Carla Mendes' && json.treatments.length === 1 && json.consent_records.length === 2, 'exportação incompleta')
+})
+
+await step('Anonimização RGPD', async () => {
+  await page.getByRole('button', { name: 'Anonimizar dados pessoais' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Anonimizar' }).click()
+  await page.getByText('Dados pessoais anonimizados.').waitFor()
+  const { data } = await api.from('clients').select('full_name, phone').eq('id', carla.id).single()
+  assert(data.full_name === 'Cliente anonimizada' && data.phone === null, 'anonimização falhou')
+})
+
+await step('RLS: outra conta não acede a dados nem fotografias', async () => {
+  const other = createClient(URL_, ANON, { auth: { persistSession: false } })
+  await other.auth.signInWithPassword({ email: INTRUDER, password: PASSWORD })
+  for (const t of ['clients', 'treatments', 'payments', 'contact_history', 'client_photos', 'products', 'expenses']) {
+    const { data } = await other.from(t).select('id')
+    assert((data ?? []).length === 0, `intrusa leu ${t}`)
+  }
+  const { data: photo } = await api.from('client_photos').select('storage_path').single()
+  const { error } = await other.storage.from('client-photos').download(photo.storage_path)
+  assert(error, 'intrusa descarregou fotografia')
+  const { data: signed } = await other.storage.from('client-photos').createSignedUrl(photo.storage_path, 60)
+  assert(!signed?.signedUrl, 'intrusa gerou URL assinada')
+  const { data: upd } = await other.from('clients').update({ full_name: 'Hacked' }).eq('id', beatriz.id).select()
+  assert((upd ?? []).length === 0, 'intrusa alterou cliente')
+})
+
+await step('Responsividade: sem scroll horizontal em telemóvel e computador', async () => {
+  const routes = ['/', '/clientes', `/clientes/${beatriz.id}`, '/agenda?vista=semana', '/agenda?vista=mes', '/atendimentos', '/produtos', '/financeiro', '/manutencao', '/recuperacao', '/fotografias', '/definicoes', '/definicoes?sec=servicos', '/definicoes?sec=mensagens', '/atendimentos/novo']
+  for (const r of routes) {
+    await page.goto(`${APP}${r}`)
+    await page.waitForLoadState('networkidle')
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    assert(overflow <= 1, `scroll horizontal (${overflow}px) em ${r} (telemóvel)`)
+  }
+  await page.goto(`${APP}/agenda?vista=mes`); await shot('12-agenda-mes')
+  const desk = await browser.newContext({ viewport: { width: 1440, height: 900 }, timezoneId: 'Europe/Lisbon', locale: 'pt-PT', storageState: await ctx.storageState() })
+  const dp = await desk.newPage()
+  for (const r of routes) {
+    await dp.goto(`${APP}${r}`)
+    await dp.waitForLoadState('networkidle')
+    const overflow = await dp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    assert(overflow <= 1, `scroll horizontal (${overflow}px) em ${r} (computador)`)
+  }
+  for (const [r, n] of [['/', 'd-dashboard'], ['/manutencao?estado=todos', 'd-manutencao'], [`/clientes/${beatriz.id}?tab=historico`, 'd-ficha'], ['/financeiro', 'd-financeiro'], ['/agenda?vista=semana', 'd-agenda']]) {
+    await dp.goto(`${APP}${r}`)
+    await dp.waitForLoadState('networkidle')
+    await dp.waitForTimeout(400)
+    await dp.screenshot({ path: `${OUT}${n}.png` })
+  }
+  await desk.close()
+})
+
+await step('Logout limpa a sessão', async () => {
+  await page.goto(`${APP}/definicoes?sec=seguranca`)
+  await page.getByRole('button', { name: 'Terminar sessão', exact: true }).last().click()
+  await page.waitForURL(/\/entrar/)
+  await page.goto(`${APP}/clientes`)
+  await page.waitForURL(/\/entrar/)
+})
+
+await step('Sem erros de JavaScript na consola', async () => {
+  assert(consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '))
+})
+
+await step('Eliminar a conta remove todos os dados em cascata', async () => {
+  const { error } = await admin.auth.admin.deleteUser(user.id)
+  assert(!error, `falhou: ${error?.message}`)
+  const { count } = await admin.from('clients').select('*', { count: 'exact', head: true }).eq('owner_id', user.id)
+  assert(count === 0, 'ficaram clientes órfãs')
+})
+
+await browser.close()
+const failed = results.filter((r) => !r.ok)
+console.log(`\n${results.length - failed.length}/${results.length} testes E2E passaram. Capturas em e2e/output/`)
+process.exit(failed.length ? 1 : 0)

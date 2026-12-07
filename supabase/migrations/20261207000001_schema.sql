@@ -379,9 +379,12 @@ create trigger treatment_products_snapshot before insert on public.treatment_pro
   for each row execute function public.treatment_products_snapshot();
 
 -- Depois de escrever: atualiza o stock e o custo total do atendimento.
+-- SECURITY DEFINER: corre também em eliminações em cascata (ex.: remoção da conta),
+-- e só atua sobre o produto/atendimento referidos na própria linha (mesmo owner, garantido por FK).
 create or replace function public.treatment_products_apply()
 returns trigger
 language plpgsql
+security definer
 set search_path = ''
 as $$
 begin
@@ -447,12 +450,18 @@ create trigger maintenance_reminders_updated_at before update on public.maintena
 create or replace function public.refresh_maintenance_cycle(p_client_id uuid, p_service_id uuid)
 returns void
 language plpgsql
+security definer
 set search_path = ''
 as $$
 declare
   last_t public.treatments%rowtype;
 begin
   if p_client_id is null or p_service_id is null then
+    return;
+  end if;
+  -- Cliente ou serviço a ser eliminados (cascata): nada a recalcular.
+  if not exists (select 1 from public.clients where id = p_client_id)
+     or not exists (select 1 from public.services where id = p_service_id) then
     return;
   end if;
 
@@ -488,6 +497,7 @@ $$;
 create or replace function public.treatments_refresh_maintenance()
 returns trigger
 language plpgsql
+security definer
 set search_path = ''
 as $$
 begin
