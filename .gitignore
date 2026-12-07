@@ -1,0 +1,13 @@
+node_modules
+dist
+dev-dist
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+.vercel
+e2e/output
+supabase/.temp
+supabase/.branches
+supabase/signing_keys.json

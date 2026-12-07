@@ -1,0 +1,124 @@
+import { firstName } from '@/lib/format'
+import { formatDate } from '@/lib/dates'
+import type { MaintenanceStatus } from './maintenance'
+
+/**
+ * Geração de mensagens personalizadas a partir dos dados reais da ficha.
+ * As mensagens NUNCA são enviadas automaticamente: a Michelly revê, edita e
+ * envia manualmente pelo WhatsApp.
+ *
+ * Marcadores disponíveis nos modelos:
+ *   {nome}            primeiro nome da cliente
+ *   {servico}         nome do serviço (em minúsculas)
+ *   {tempo}           "cerca de 35 dias", "cerca de 3 meses"
+ *   {dias}            número de dias desde o último atendimento
+ *   {data_ultimo}     data do último atendimento (dd/mm/aaaa)
+ *   {data_prevista}   data prevista da manutenção (dd/mm/aaaa)
+ *   {salao}           nome do salão
+ *   {disponibilidade} frase sobre horários livres (só se a Michelly a ativar)
+ */
+export const TEMPLATE_KEYS = {
+  retoque_raiz: 'Retoque de raiz',
+  alisamento: 'Alisamento',
+  madeixas: 'Madeixas',
+  balayage: 'Balayage',
+  coloracao: 'Coloração',
+  hidratacao: 'Hidratação',
+  tratamento: 'Tratamento capilar',
+  geral: 'Outros serviços',
+  atrasada: 'Cliente atrasada',
+  sem_historico: 'Sem histórico de atendimentos',
+} as const
+export type TemplateKey = keyof typeof TEMPLATE_KEYS
+
+export const DEFAULT_TEMPLATES: Record<TemplateKey, string> = {
+  retoque_raiz:
+    'Olá, {nome}! ❤️ Tudo bem? Já passaram {tempo} desde o teu último retoque de raiz na {salao}. Está a aproximar-se o momento de avaliarmos a manutenção da tua cor.{disponibilidade} Gostarias de reservar o teu?',
+  alisamento:
+    'Olá, {nome}! ❤️ Como está o teu cabelo? Já passou algum tempo desde o teu último alisamento connosco e gostaríamos de saber como está o resultado. Se quiseres, podemos avaliar quando será o momento ideal para a próxima manutenção.{disponibilidade}',
+  madeixas:
+    'Olá, {nome}! ✨ Tudo bem? Já faz algum tempo desde as tuas últimas madeixas na {salao}. Como está a evolução da cor? Se estiveres a pensar renovar o visual, podemos avaliar o teu cabelo e encontrar o melhor momento para uma nova sessão.{disponibilidade}',
+  balayage:
+    'Olá, {nome}! ✨ Tudo bem? Já faz algum tempo desde o teu último balayage na {salao}. Como está a evolução da cor? Se estiveres a pensar renovar o visual, podemos avaliar o teu cabelo e encontrar o melhor momento para uma nova sessão.{disponibilidade}',
+  coloracao:
+    'Olá, {nome}! ❤️ Tudo bem? Já passaram {tempo} desde a tua última coloração na {salao}. Como está a tua cor? Se quiseres, podemos avaliar juntas o momento ideal para a manutenção.{disponibilidade}',
+  hidratacao:
+    'Olá, {nome}! ✨ Tudo bem? Já passaram {tempo} desde a tua última hidratação na {salao}. Que tal voltarmos a dar um mimo ao teu cabelo?{disponibilidade} Gostarias de marcar?',
+  tratamento:
+    'Olá, {nome}! ❤️ Tudo bem? Já passaram {tempo} desde o teu último tratamento capilar na {salao}. Como está a responder o teu cabelo? Podemos fazer uma nova avaliação para perceber qual o melhor passo seguinte.{disponibilidade}',
+  geral:
+    'Olá, {nome}! ❤️ Tudo bem? Já passaram {tempo} desde o teu último atendimento na {salao} ({servico}). Gostaríamos de saber como estás e se gostarias de marcar uma nova visita.{disponibilidade}',
+  atrasada:
+    'Olá, {nome}! ❤️ Já sentimos a tua falta na {salao}! Já passou o período que tínhamos previsto para a tua manutenção. Gostaríamos de saber como está o teu cabelo e se gostarias de agendar uma visita connosco.{disponibilidade}',
+  sem_historico:
+    'Olá, {nome}! ❤️ Tudo bem? Gostaríamos de saber como estás e se gostarias de marcar uma visita na {salao}.{disponibilidade}',
+}
+
+export const AVAILABILITY_SENTENCE = ' Temos alguns horários disponíveis esta semana.'
+
+export interface MessageContext {
+  clientName: string
+  salonName: string
+  serviceName?: string | null
+  serviceCategory?: string | null
+  daysSince?: number | null
+  lastTreatmentOn?: string | null
+  dueOn?: string | null
+  status?: MaintenanceStatus | null
+  mentionAvailability?: boolean
+}
+
+/** Descrição natural do tempo decorrido. */
+export function humanizeElapsed(days: number): string {
+  if (days <= 0) return 'pouco tempo'
+  if (days === 1) return '1 dia'
+  if (days < 60) return `cerca de ${days} dias`
+  if (days < 365) {
+    const months = Math.round(days / 30.44)
+    return `cerca de ${months} meses`
+  }
+  const years = Math.floor(days / 365)
+  return years === 1 ? 'mais de um ano' : `mais de ${years} anos`
+}
+
+export function chooseTemplateKey(ctx: MessageContext): TemplateKey {
+  if (ctx.daysSince === null || ctx.daysSince === undefined || !ctx.lastTreatmentOn) return 'sem_historico'
+  if (ctx.status === 'atrasada') return 'atrasada'
+  const cat = ctx.serviceCategory ?? ''
+  if (cat in DEFAULT_TEMPLATES && cat !== 'geral') return cat as TemplateKey
+  return 'geral'
+}
+
+export function renderTemplate(template: string, ctx: MessageContext): string {
+  const values: Record<string, string> = {
+    nome: firstName(ctx.clientName),
+    servico: (ctx.serviceName ?? '').toLowerCase(),
+    tempo: ctx.daysSince != null ? humanizeElapsed(ctx.daysSince) : '',
+    dias: ctx.daysSince != null ? String(ctx.daysSince) : '',
+    data_ultimo: ctx.lastTreatmentOn ? formatDate(ctx.lastTreatmentOn) : '',
+    data_prevista: ctx.dueOn ? formatDate(ctx.dueOn) : '',
+    salao: ctx.salonName,
+    disponibilidade: ctx.mentionAvailability ? AVAILABILITY_SENTENCE : '',
+  }
+  return template
+    .replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? values[key] : match))
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/ \(\)/g, '')
+    .trim()
+}
+
+export function generateMessage(
+  ctx: MessageContext,
+  customTemplates: Partial<Record<TemplateKey, string>> = {},
+): { key: TemplateKey; text: string } {
+  const key = chooseTemplateKey(ctx)
+  const template = customTemplates[key]?.trim() || DEFAULT_TEMPLATES[key]
+  return { key, text: renderTemplate(template, ctx) }
+}
+
+/** Motivo do contacto a registar no histórico. */
+export function contactReasonFor(status: MaintenanceStatus | null | undefined): 'manutencao' | 'manutencao_atrasada' | 'recuperacao' {
+  if (status === 'atrasada') return 'manutencao_atrasada'
+  if (status) return 'manutencao'
+  return 'recuperacao'
+}
