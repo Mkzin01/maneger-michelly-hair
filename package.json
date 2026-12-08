@@ -14,8 +14,6 @@
     "test:e2e": "node e2e/run.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "^5.3.1",
-    "@fontsource/cormorant-garamond": "^5.3.1",
     "@supabase/supabase-js": "^2.120.0",
     "@tanstack/react-query": "^5.108.6",
     "lucide-react": "^1.88.0",

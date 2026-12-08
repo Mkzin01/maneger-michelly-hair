@@ -32,7 +32,7 @@ export function CardHeader({ title, subtitle, action, className }: { title: Reac
   return (
     <div className={cn('flex items-start justify-between gap-3 px-5 pt-5 pb-3', className)}>
       <div className="min-w-0">
-        <h3 className="font-sans text-[15px] font-semibold tracking-normal">{title}</h3>
+        <h3 className="font-sans text-[17px] font-semibold lg:text-[15px]">{title}</h3>
         {subtitle && <p className="mt-0.5 text-sm text-ink-faint">{subtitle}</p>}
       </div>
       {action}
@@ -84,7 +84,7 @@ export function EmptyState({ icon, title, description, action, className }: { ic
   return (
     <div className={cn('flex flex-col items-center justify-center px-6 py-12 text-center', className)}>
       {icon && <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-sand text-ink-faint">{icon}</div>}
-      <p className="font-display text-xl font-semibold">{title}</p>
+      <p className="font-display text-xl font-bold">{title}</p>
       {description && <p className="mt-1.5 max-w-sm text-sm text-ink-soft">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
@@ -95,9 +95,9 @@ export function PageHeader({ title, subtitle, actions, eyebrow }: { title: React
   return (
     <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between animate-fade-in">
       <div className="min-w-0">
-        {eyebrow && <p className="mb-1 text-xs font-medium tracking-[0.14em] text-rose-600 uppercase">{eyebrow}</p>}
-        <h1 className="text-[2.1rem] leading-none font-semibold sm:text-[2.6rem]">{title}</h1>
-        {subtitle && <p className="mt-2 text-[15px] text-ink-soft">{subtitle}</p>}
+        {eyebrow && <p className="mb-1 text-[13px] font-semibold tracking-[0.06em] text-rose-600 uppercase">{eyebrow}</p>}
+        <h1 className="text-[2.125rem] leading-[1.1] font-bold sm:text-[2.4rem]">{title}</h1>
+        {subtitle && <p className="mt-2 text-[15px] leading-snug text-ink-soft">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
@@ -126,14 +126,14 @@ export function Stat({
       className={cn(
         'flex flex-col rounded-3xl border p-4 text-left transition-all sm:p-5',
         tone === 'accent' ? 'border-transparent bg-ink text-ivory' : 'border-line/70 bg-white shadow-soft',
-        onClick && 'hover:-translate-y-0.5 hover:shadow-lift',
+        onClick && 'hover:-translate-y-0.5 hover:shadow-lift active:scale-[0.98]',
       )}
     >
       <div className="flex items-center justify-between gap-2">
         <span className={cn('text-[13px] font-medium', tone === 'accent' ? 'text-ivory/70' : 'text-ink-soft')}>{label}</span>
         {icon && <span className={tone === 'accent' ? 'text-gold' : 'text-ink-faint'}>{icon}</span>}
       </div>
-      <span className="tabular mt-2 font-display text-[1.9rem] leading-tight font-semibold">{value}</span>
+      <span className="tabular mt-2 font-display text-[1.65rem] leading-tight font-bold tracking-[-0.03em]">{value}</span>
       {hint && <span className={cn('mt-1 text-xs', tone === 'accent' ? 'text-ivory/60' : 'text-ink-faint')}>{hint}</span>}
     </Comp>
   )
@@ -153,7 +153,7 @@ export function Segmented<T extends string>({
   size?: 'sm' | 'md'
 }) {
   return (
-    <div className={cn('scrollbar-none flex gap-1 overflow-x-auto rounded-full bg-sand p-1', className)} role="tablist">
+    <div className={cn('scrollbar-none flex max-w-full gap-1 overflow-x-auto rounded-full bg-sand p-1', className)} role="tablist">
       {options.map((o) => (
         <button
           key={o.value}
@@ -163,7 +163,7 @@ export function Segmented<T extends string>({
           onClick={() => onChange(o.value)}
           className={cn(
             'flex shrink-0 items-center gap-1.5 rounded-full font-medium transition-all',
-            size === 'sm' ? 'px-3 py-1.5 text-[13px]' : 'px-4 py-2 text-sm',
+            size === 'sm' ? 'min-h-9 px-3.5 py-1.5 text-[14px] lg:min-h-0 lg:text-[13px]' : 'min-h-10 px-4 py-2 text-[15px] lg:min-h-0 lg:text-sm',
             value === o.value ? 'bg-white text-ink shadow-soft' : 'text-ink-soft hover:text-ink',
           )}
         >
@@ -185,7 +185,7 @@ export function KeyValue({ label, children }: { label: string; children: ReactNo
   return (
     <div className="min-w-0">
       <dt className="text-xs font-medium text-ink-faint">{label}</dt>
-      <dd className="mt-0.5 text-[15px] break-words text-ink">{children}</dd>
+      <dd className="mt-0.5 text-[16px] break-words text-ink lg:text-[15px]">{children}</dd>
     </div>
   )
 }

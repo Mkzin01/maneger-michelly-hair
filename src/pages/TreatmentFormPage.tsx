@@ -195,7 +195,7 @@ export default function TreatmentFormPage() {
 
   return (
     <form onSubmit={submit} noValidate className="mx-auto max-w-3xl">
-      <button type="button" onClick={() => navigate(-1)} className="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-soft hover:text-ink"><ArrowLeft className="size-4" /> Voltar</button>
+      <button type="button" onClick={() => navigate(-1)} className="mb-4 hidden lg:inline-flex items-center gap-1.5 text-sm text-ink-soft hover:text-ink"><ArrowLeft className="size-4" /> Voltar</button>
       <h1 className="mb-6 text-[2.1rem] leading-none font-semibold sm:text-[2.6rem]">{id ? 'Editar atendimento' : 'Novo atendimento'}</h1>
 
       <div className="space-y-5">
@@ -235,15 +235,19 @@ export default function TreatmentFormPage() {
                 const lowAfter = info.p && info.qty > 0 && Number(info.p.quantity_available) - (l.id ? 0 : info.qty) < 0
                 return (
                   <li key={l.key} className="rounded-2xl border border-line/70 bg-ivory p-3">
-                    <div className="flex items-start gap-2">
-                      <Select aria-label="Produto" value={l.product_id} onChange={(e) => updateLine(l.key, { product_id: e.target.value })} className="flex-1" fieldClassName="flex-1">
+                    <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+                      <div className="w-full min-w-0 sm:w-auto sm:flex-1">
+                      <Select aria-label="Produto" value={l.product_id} onChange={(e) => updateLine(l.key, { product_id: e.target.value })} className="w-full truncate">
                         <option value="">{l.snapshotName && !l.product_id ? `${l.snapshotName} (removido do catálogo)` : 'Escolher produto…'}</option>
                         {products.filter((p) => p.active || p.id === l.product_id).map((p) => (
                           <option key={p.id} value={p.id}>{p.name}{p.brand ? ` · ${p.brand}` : ''} ({formatNumber(p.quantity_available)} {UNIT_LABEL[p.unit]})</option>
                         ))}
                       </Select>
-                      <Input aria-label="Quantidade" inputMode="decimal" className="w-28" fieldClassName="w-28" suffix={UNIT_LABEL[info.unit]} value={l.quantity} onChange={(e) => updateLine(l.key, { quantity: e.target.value })} placeholder="0" />
-                      <IconButton label="Remover produto" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} className="mt-1"><Trash2 className="size-4" /></IconButton>
+                      </div>
+                      <div className="min-w-0 flex-1 sm:w-32 sm:flex-none">
+                        <Input aria-label="Quantidade" inputMode="decimal" suffix={UNIT_LABEL[info.unit]} value={l.quantity} onChange={(e) => updateLine(l.key, { quantity: e.target.value })} placeholder="0" />
+                      </div>
+                      <IconButton label="Remover produto" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} className="text-danger"><Trash2 className="size-[18px]" /></IconButton>
                     </div>
                     <div className="mt-2 flex flex-wrap justify-between gap-2 px-1 text-[13px]">
                       <span className="text-ink-faint">{info.cost ? `${formatEuro(info.cost)} / ${UNIT_LABEL[info.unit]}` : ''}{l.id ? ' · preço histórico' : ''}</span>

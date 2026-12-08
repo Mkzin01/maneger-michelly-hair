@@ -115,7 +115,7 @@ export function ClientFormModal({
       }
     >
       <form id="client-form" onSubmit={submit} className="grid gap-4 sm:grid-cols-2" noValidate>
-        <Input label="Nome completo" required autoComplete="off" value={values.full_name} onChange={(e) => set('full_name', e.target.value)} error={errors.full_name} fieldClassName="sm:col-span-2" data-autofocus />
+        <Input label="Nome completo" required autoComplete="off" autoCapitalize="words" enterKeyHint="next" value={values.full_name} onChange={(e) => set('full_name', e.target.value)} error={errors.full_name} fieldClassName="sm:col-span-2" data-autofocus />
         <Input label="Telefone" type="tel" inputMode="tel" placeholder="912 345 678" value={values.phone} onChange={(e) => set('phone', e.target.value)} error={errors.phone} hint="Usado para abrir o WhatsApp." />
         <Input label="Instagram (opcional)" leading="@" placeholder="utilizador" value={values.instagram?.replace(/^@/, '')} onChange={(e) => set('instagram', e.target.value)} error={errors.instagram} />
         <Input label="Data de nascimento (opcional)" type="date" max={todayISO()} value={values.birth_date} onChange={(e) => set('birth_date', e.target.value)} error={errors.birth_date} />

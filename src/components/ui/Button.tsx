@@ -7,18 +7,18 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'soft'
 type Size = 'sm' | 'md' | 'lg'
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-full font-medium transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none select-none whitespace-nowrap'
+  'inline-flex items-center justify-center gap-2 rounded-full font-semibold tracking-[-0.01em] transition-all duration-150 active:scale-[0.97] active:opacity-80 disabled:opacity-50 disabled:pointer-events-none select-none whitespace-nowrap'
 const variants: Record<Variant, string> = {
-  primary: 'bg-ink text-ivory hover:bg-ink/90 shadow-soft',
+  primary: 'bg-ink text-white hover:bg-ink/90 shadow-soft',
   secondary: 'bg-white text-ink border border-line hover:bg-sand',
   soft: 'bg-rose-50 text-rose-700 hover:bg-rose-100',
   ghost: 'text-ink-soft hover:bg-sand hover:text-ink',
   danger: 'bg-danger text-white hover:bg-danger/90',
 }
 const sizes: Record<Size, string> = {
-  sm: 'h-9 px-3.5 text-sm',
-  md: 'h-11 px-5 text-[15px]',
-  lg: 'h-13 px-6 text-base',
+  sm: 'h-10 px-4 text-[15px] lg:h-9 lg:px-3.5 lg:text-sm',
+  md: 'h-12 px-5 text-[17px] lg:h-11 lg:text-[15px]',
+  lg: 'h-14 px-6 text-[17px]',
 }
 
 export function buttonClass(variant: Variant = 'primary', size: Size = 'md', className?: string) {
@@ -73,7 +73,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       className={cn(
-        'inline-flex size-10 shrink-0 items-center justify-center rounded-full transition-colors active:scale-95 disabled:opacity-40',
+        'inline-flex size-11 shrink-0 items-center justify-center rounded-full transition-colors active:scale-95 active:opacity-70 disabled:opacity-40 lg:size-10',
         variants[variant],
         className,
       )}

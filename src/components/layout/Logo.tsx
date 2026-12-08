@@ -1,13 +1,30 @@
-export function Logo({ compact }: { compact?: boolean }) {
+import fullInk from '@/assets/brand/logo-full-ink.png'
+import fullWhite from '@/assets/brand/logo-full-white.png'
+import markInk from '@/assets/brand/logo-mark-ink.png'
+import markWhite from '@/assets/brand/logo-mark-white.png'
+import { cn } from '@/lib/cn'
+
+/**
+ * Logótipo Michelly Hair.
+ * - variant "full": monograma + nome (login, menu lateral)
+ * - variant "mark": só o monograma MH (cabeçalho do telemóvel)
+ */
+export function Logo({
+  variant = 'full',
+  tone = 'ink',
+  className,
+}: {
+  variant?: 'full' | 'mark'
+  tone?: 'ink' | 'white'
+  className?: string
+}) {
+  const src = variant === 'full' ? (tone === 'ink' ? fullInk : fullWhite) : tone === 'ink' ? markInk : markWhite
   return (
-    <div className="flex items-center gap-2.5 select-none">
-      <span className="flex size-9 items-center justify-center rounded-full bg-ink font-display text-[17px] font-semibold text-ivory">
-        M<span className="text-gold">h</span>
-      </span>
-      <span className="leading-none">
-        <span className="block font-display text-[21px] font-semibold tracking-tight text-ink">Michelly Hair</span>
-        {!compact && <span className="mt-1 block text-[10.5px] font-medium tracking-[0.2em] text-ink-faint uppercase">Manager</span>}
-      </span>
-    </div>
+    <img
+      src={src}
+      alt="Michelly Hair"
+      draggable={false}
+      className={cn('block select-none', variant === 'full' ? 'h-auto w-40' : 'h-8 w-auto', className)}
+    />
   )
 }

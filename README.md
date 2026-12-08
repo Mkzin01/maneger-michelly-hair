@@ -76,8 +76,11 @@ Os intervalos são sugestões, não regras universais; a app nunca recomenda pro
 │   ├── lib/             # Supabase, autenticação, datas (Lisboa), telefone/WhatsApp, formatação, exportação
 │   ├── data/hooks.ts    # Leituras e escritas (TanStack Query)
 │   ├── components/      # UI base, layout, formulários/modais, galeria, gráficos
+│   ├── assets/brand/    # Logótipo (gerado por scripts/generate-brand.py)
 │   └── pages/           # Páginas (lazy-loaded)
+├── brand/               # Logótipo original (fonte dos ícones e versões do logótipo)
 ├── supabase/
+│   ├── instalar-tudo.sql  # Migrações num só ficheiro, para colar no SQL Editor
 │   ├── migrations/      # Esquema, triggers, RLS, storage e funções RPC
 │   ├── tests/           # Testes pgTAP (triggers, stock, ciclos, RLS)
 │   └── config.jsonc     # Configuração do stack local (registo público desativado)
@@ -86,6 +89,16 @@ Os intervalos são sugestões, não regras universais; a app nunca recomenda pro
 ├── vercel.json          # SPA rewrites + cabeçalhos de segurança
 └── .env.example
 ```
+
+### Identidade visual e telemóvel
+
+- **Logótipo:** o original está em `brand/logo-original.png`. Para trocar, substitua o ficheiro e corra
+  `python3 scripts/generate-brand.py` (requer Pillow). Gera as versões do logótipo, os ícones da app
+  (iPhone/Android) e o favicon.
+- **Fonte:** a do sistema (SF Pro no iPhone/Mac), para um aspeto nativo e carregamento instantâneo.
+- **Telemóvel:** áreas de toque ≥ 44 pt, campos com 17 px (o iOS não faz zoom), teclado adequado a cada
+  campo (números, telefone, email), folhas que se fecham a deslizar para baixo e ficam acima do teclado,
+  botão «Voltar» nas páginas interiores e respeito pelas zonas seguras do ecrã (notch, barra inferior).
 
 ---
 

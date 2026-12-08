@@ -74,8 +74,8 @@ export default function AgendaPage() {
           <h2 className="ml-1 font-sans text-[15px] font-semibold tracking-normal first-letter:uppercase">{title}</h2>
         </div>
         <div className="flex items-center gap-3">
-          <label className="flex items-center gap-2 text-[13px] text-ink-soft">
-            <input type="checkbox" checked={showCancelled} onChange={(e) => setShowCancelled(e.target.checked)} className="accent-rose-500" /> Canceladas
+          <label className="flex min-h-11 items-center gap-2 text-[14px] text-ink-soft">
+            <input type="checkbox" checked={showCancelled} onChange={(e) => setShowCancelled(e.target.checked)} /> Canceladas
           </label>
           <Segmented size="sm" value={view} onChange={setView} options={[{ value: 'dia', label: 'Dia' }, { value: 'semana', label: 'Semana' }, { value: 'mes', label: 'Mês' }]} />
         </div>

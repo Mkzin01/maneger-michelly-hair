@@ -88,8 +88,8 @@ export default function MaintenancePage() {
             <option value="">Todos os serviços</option>
             {services.filter((s) => s.rule?.enabled).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </Select>
-          <label className="flex items-center gap-2 text-sm text-ink-soft">
-            <input type="checkbox" className="size-4 accent-rose-500" checked={hideContacted} onChange={(e) => setHideContacted(e.target.checked)} />
+          <label className="flex min-h-11 items-center gap-3 text-[15px] text-ink-soft">
+            <input type="checkbox" checked={hideContacted} onChange={(e) => setHideContacted(e.target.checked)} />
             Ocultar já contactadas neste ciclo
           </label>
         </div>

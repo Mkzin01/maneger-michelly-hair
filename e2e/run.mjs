@@ -105,7 +105,7 @@ page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resourc
 // Captura das aberturas do WhatsApp (window.open) sem sair da página.
 await page.addInitScript(() => { window.__opened = []; window.open = (u) => { window.__opened.push(String(u)); return null } })
 
-const shot = (name) => page.screenshot({ path: `${OUT}${name}.png`, fullPage: false })
+const shot = async (name) => { await page.waitForTimeout(500); await page.screenshot({ path: `${OUT}${name}.png`, fullPage: false }) }
 const toastText = () => page.locator('[role=status],[role=alert]').allInnerTexts()
 
 await step('Páginas internas exigem autenticação', async () => {
@@ -307,6 +307,7 @@ await step('Mensagem personalizada → WhatsApp → contacto confirmado', async 
   assert(text.startsWith('Olá, Beatriz! ❤️') && text.includes('cerca de 36 dias') && text.includes('retoque de raiz') && text.includes('Michelly Hair'), `mensagem inesperada: ${text}`)
   assert(!text.includes('horários disponíveis'), 'não devia mencionar disponibilidade por omissão')
   await dlg.getByText('Mencionar horários disponíveis esta semana').click()
+  for (let i = 0; i < 20 && !(await msg.inputValue()).includes('horários disponíveis'); i++) await page.waitForTimeout(100)
   assert((await msg.inputValue()).includes('Temos alguns horários disponíveis esta semana.'), 'frase de disponibilidade em falta')
   await msg.fill((await msg.inputValue()) + ' Beijinhos!')
   await shot('07-mensagem')
@@ -480,7 +481,13 @@ await step('Responsividade: sem scroll horizontal em telemóvel e computador', a
     await page.goto(`${APP}${r}`)
     await page.waitForLoadState('networkidle')
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-    assert(overflow <= 1, `scroll horizontal (${overflow}px) em ${r} (telemóvel)`)
+    const culprit = overflow > 1 ? await page.evaluate(() => {
+      const w = document.documentElement.clientWidth
+      const wide = (e) => e.getBoundingClientRect().right > w + 1 && getComputedStyle(e).position !== 'fixed'
+      const e = [...document.querySelectorAll('body *')].find((el) => wide(el) && ![...el.children].some(wide))
+      return e ? `${e.tagName.toLowerCase()}.${String(e.className).slice(0, 80)} «${(e.textContent ?? '').trim().slice(0, 40)}»` : ''
+    }) : ''
+    assert(overflow <= 1, `scroll horizontal (${overflow}px) em ${r} (telemóvel) ${culprit}`)
   }
   await page.goto(`${APP}/agenda?vista=mes`); await shot('12-agenda-mes')
   const desk = await browser.newContext({ viewport: { width: 1440, height: 900 }, timezoneId: 'Europe/Lisbon', locale: 'pt-PT', storageState: await ctx.storageState() })

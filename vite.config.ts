@@ -17,7 +17,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'Michelly Hair Manager',
         short_name: 'Michelly Hair',
@@ -27,7 +27,7 @@ export default defineConfig({
         scope: base,
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#FAF7F2',
+        background_color: '#0C0C0C',
         theme_color: '#FAF7F2',
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },

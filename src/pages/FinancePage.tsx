@@ -101,7 +101,7 @@ export default function FinancePage() {
       </Card>
 
       <div className="mt-6">
-        <Segmented className="mb-4 w-fit" value={tab} onChange={setTab} options={[{ value: 'pagamentos', label: 'Pagamentos', count: periodPayments.length }, { value: 'despesas', label: 'Despesas', count: periodExpenses.length }, { value: 'servicos', label: 'Serviços mais rentáveis' }]} />
+        <Segmented className="mb-4 w-fit max-w-full" value={tab} onChange={setTab} options={[{ value: 'pagamentos', label: 'Pagamentos', count: periodPayments.length }, { value: 'despesas', label: 'Despesas', count: periodExpenses.length }, { value: 'servicos', label: 'Serviços mais rentáveis' }]} />
 
         {tab === 'pagamentos' && (
           <Card className="overflow-hidden">

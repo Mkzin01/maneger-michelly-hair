@@ -80,7 +80,7 @@ export default function ClientDetailPage() {
 
   return (
     <div>
-      <Link to="/clientes" className="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-soft hover:text-ink"><ArrowLeft className="size-4" /> Clientes</Link>
+      <Link to="/clientes" className="mb-4 hidden lg:inline-flex items-center gap-1.5 text-sm text-ink-soft hover:text-ink"><ArrowLeft className="size-4" /> Clientes</Link>
 
       {/* Cabeçalho */}
       <Card className="mb-5 animate-fade-in p-5 sm:p-6">
