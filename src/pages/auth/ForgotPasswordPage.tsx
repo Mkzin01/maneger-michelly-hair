@@ -18,7 +18,7 @@ export function ForgotPasswordPage() {
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError('Indique um email válido.')
     setLoading(true)
     const { error } = await db().auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/redefinir-palavra-passe`,
+      redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}redefinir-palavra-passe`,
     })
     setLoading(false)
     if (error) setError(friendlyError(error))

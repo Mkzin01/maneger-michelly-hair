@@ -4,7 +4,11 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { fileURLToPath, URL } from 'node:url'
 
+// BASE_PATH permite publicar numa subpasta (ex.: GitHub Pages em /maneger-michelly-hair/).
+const base = process.env.BASE_PATH ?? '/'
+
 export default defineConfig({
+  base,
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
@@ -19,8 +23,8 @@ export default defineConfig({
         short_name: 'Michelly Hair',
         description: 'Gestão privada do salão Michelly Hair',
         lang: 'pt-PT',
-        start_url: '/',
-        scope: '/',
+        start_url: base,
+        scope: base,
         display: 'standalone',
         orientation: 'portrait',
         background_color: '#FAF7F2',
@@ -33,7 +37,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        navigateFallback: '/index.html',
+        navigateFallback: `${base}index.html`,
         // Dados de clientes nunca são guardados em cache pelo service worker.
         navigateFallbackDenylist: [/^\/auth\//],
         runtimeCaching: [],

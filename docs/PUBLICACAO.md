@@ -67,3 +67,21 @@
 - [ ] Bucket `client-photos` aparece como **Private** em *Storage*.
 - [ ] *Database → Advisors → Security* sem alertas críticos.
 - [ ] Primeira cópia de segurança descarregada.
+
+## Alternativa: GitHub Pages
+
+O repositório inclui `.github/workflows/deploy-pages.yml`, que compila a aplicação e publica-a em
+`https://<utilizador>.github.io/<repositório>/`.
+
+1. No GitHub: **Settings → Pages → Build and deployment → Source: GitHub Actions**
+   (não usar "Deploy from a branch": isso publica o código-fonte e o site fica em branco).
+2. **Settings → Secrets and variables → Actions → Variables**: criar `VITE_SUPABASE_URL` e
+   `VITE_SUPABASE_ANON_KEY` (apenas a chave `anon`, nunca a `service_role`).
+3. No Supabase, **Authentication → URL Configuration**: Site URL
+   `https://<utilizador>.github.io/<repositório>/` e Redirect URL
+   `https://<utilizador>.github.io/<repositório>/redefinir-palavra-passe`.
+4. **Actions → Publicar no GitHub Pages → Run workflow** (ou fazer push).
+
+Notas: o GitHub Pages não permite definir os cabeçalhos de segurança do `vercel.json`, e
+num repositório gratuito o site exige que o repositório seja público. Para dados reais de
+clientes, o Vercel continua a ser a opção recomendada.
