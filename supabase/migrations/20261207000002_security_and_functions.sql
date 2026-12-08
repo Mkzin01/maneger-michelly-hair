@@ -73,6 +73,12 @@ alter default privileges in schema public revoke all on tables from anon;
 alter default privileges in schema public revoke all on sequences from anon;
 alter default privileges in schema public revoke execute on functions from anon, public;
 
+-- Acesso explícito para utilizadores autenticados (filtrado pelas políticas RLS acima).
+-- Não depende da opção "Grant API access to new tables automatically" do Supabase.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+
 -- -----------------------------------------------------------------------------
 -- Storage: bucket privado para fotografias (URLs temporárias assinadas)
 -- -----------------------------------------------------------------------------
