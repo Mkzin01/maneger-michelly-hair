@@ -1,7 +1,7 @@
 -- Testes da base de dados (pgTAP). Executar com: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(51);
+select plan(53);
 
 -- Utilizadores de teste ------------------------------------------------------
 insert into auth.users (id, email, aud, role, instance_id)
@@ -242,6 +242,10 @@ select lives_ok($$ select public.anonymize_client('aaaaaaaa-0000-0000-0000-00000
 select is((select full_name || coalesce(phone, '') from public.clients
             where id = 'aaaaaaaa-0000-0000-0000-000000000001'),
           'Cliente anonimizada', 'dados pessoais removidos na anonimização');
+
+-- Registo de envio de confirmação e lembrete das marcações
+select has_column('public', 'appointments', 'confirmation_sent_at', 'marcações registam envio da confirmação');
+select has_column('public', 'appointments', 'reminder_sent_at', 'marcações registam envio do lembrete');
 
 -- Eliminar a conta apaga tudo em cascata (o caminho real via Auth Admin API é coberto pelo E2E)
 reset role;

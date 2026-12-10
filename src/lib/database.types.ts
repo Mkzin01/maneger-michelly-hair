@@ -3,18 +3,36 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 export type Database = {
   
-  "public": {
+  "graphql_public": {
+          Tables: {
+            [_ in never]: never
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "graphql":
+{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        },"public": {
           Tables: {
             "appointments": {
                   Row: {
-                    "cancelled_at": string | null,"client_id": string,"confirmed_at": string | null,"created_at": string,"duration_minutes": number,"ends_at": string,"expected_price": number | null,"id": string,"notes": string | null,"owner_id": string,"service_id": string | null,"service_name": string,"starts_at": string,"status": string,"updated_at": string
+                    "cancelled_at": string | null,"client_id": string,"confirmation_sent_at": string | null,"confirmed_at": string | null,"created_at": string,"duration_minutes": number,"ends_at": string,"expected_price": number | null,"id": string,"notes": string | null,"owner_id": string,"reminder_sent_at": string | null,"service_id": string | null,"service_name": string,"starts_at": string,"status": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cancelled_at"?: string | null,"client_id": string,"confirmed_at"?: string | null,"created_at"?: string,"duration_minutes"?: number,"ends_at": string,"expected_price"?: number | null,"id"?: string,"notes"?: string | null,"owner_id"?: string,"service_id"?: string | null,"service_name": string,"starts_at": string,"status"?: string,"updated_at"?: string
+                    "cancelled_at"?: string | null,"client_id": string,"confirmation_sent_at"?: string | null,"confirmed_at"?: string | null,"created_at"?: string,"duration_minutes"?: number,"ends_at": string,"expected_price"?: number | null,"id"?: string,"notes"?: string | null,"owner_id"?: string,"reminder_sent_at"?: string | null,"service_id"?: string | null,"service_name": string,"starts_at": string,"status"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "cancelled_at"?: string | null,"client_id"?: string,"confirmed_at"?: string | null,"created_at"?: string,"duration_minutes"?: number,"ends_at"?: string,"expected_price"?: number | null,"id"?: string,"notes"?: string | null,"owner_id"?: string,"service_id"?: string | null,"service_name"?: string,"starts_at"?: string,"status"?: string,"updated_at"?: string
+                    "cancelled_at"?: string | null,"client_id"?: string,"confirmation_sent_at"?: string | null,"confirmed_at"?: string | null,"created_at"?: string,"duration_minutes"?: number,"ends_at"?: string,"expected_price"?: number | null,"id"?: string,"notes"?: string | null,"owner_id"?: string,"reminder_sent_at"?: string | null,"service_id"?: string | null,"service_name"?: string,"starts_at"?: string,"status"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -461,7 +479,11 @@ export type CompositeTypes<
   : never
 
 export const Constants = {
-  "public": {
+  "graphql_public": {
+          Enums: {
+            
+          }
+        },"public": {
           Enums: {
             
           }

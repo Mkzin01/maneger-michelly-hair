@@ -136,9 +136,12 @@ export function useExpenses() {
   })
 }
 
-export function useAppointments() {
+/** refetchInterval: atualização periódica (ex.: modo salão no iPad, partilhado com o telemóvel). */
+export function useAppointments(options: { refetchInterval?: number } = {}) {
   return useQuery({
     queryKey: keys.appointments,
+    refetchInterval: options.refetchInterval,
+    refetchIntervalInBackground: false,
     queryFn: () =>
       fetchAll<Appointment>((from, to) => db().from('appointments').select('*').order('starts_at').range(from, to)),
   })
@@ -350,6 +353,19 @@ export function useSaveAppointment() {
     },
     [keys.appointments],
     (_r, v) => (v.id ? 'Marcação atualizada.' : 'Marcação criada.'),
+  )
+}
+
+/** Regista que a confirmação ou o lembrete da marcação foi enviado (ou anula o registo). */
+export function useMarkAppointmentMessage() {
+  return useMutate(
+    async ({ id, kind, sent }: { id: string; kind: 'confirmation' | 'reminder'; sent: boolean }) => {
+      const value = sent ? new Date().toISOString() : null
+      const values = kind === 'confirmation' ? { confirmation_sent_at: value } : { reminder_sent_at: value }
+      return must(db().from('appointments').update(values).eq('id', id).select().single())
+    },
+    [keys.appointments],
+    (_r, v) => (!v.sent ? 'Registo de envio anulado.' : v.kind === 'confirmation' ? 'Confirmação registada como enviada.' : 'Lembrete registado como enviado.'),
   )
 }
 

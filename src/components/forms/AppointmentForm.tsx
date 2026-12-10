@@ -4,7 +4,8 @@ import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 import { ChipGroup, Input, Select, Textarea } from '@/components/ui/Form'
 import { ClientPicker } from '@/components/ClientPicker'
-import { useAppointments, useSaveAppointment, useServices } from '@/data/hooks'
+import { useAppointments, useClients, useSaveAppointment, useServices } from '@/data/hooks'
+import { AppointmentMessageModal } from '@/components/agenda/AppointmentMessageModal'
 import { findConflict } from '@/domain/agenda'
 import { APPOINTMENT_STATUS, type AppointmentStatus } from '@/domain/constants'
 import { lisbonToDate, toLisbonDate, toLisbonTime, todayISO } from '@/lib/dates'
@@ -34,6 +35,10 @@ export function AppointmentFormModal({
   const { data: appointments = [] } = useAppointments()
   const save = useSaveAppointment()
   const qa = useQuickActions()
+  const { data: clients = [] } = useClients()
+  /** Marcação acabada de criar: propõe enviar a confirmação à cliente. */
+  const [created, setCreated] = useState<Appointment | null>(null)
+  const createdClient = created ? clients.find((c) => c.id === created.client_id) : null
 
   const [clientId, setClientId] = useState<string | null>(null)
   const [serviceId, setServiceId] = useState<string>('')
@@ -124,14 +129,31 @@ export function AppointmentFormModal({
         },
       })
       .catch(() => null)
-    if (ok) onClose()
+    if (!ok) return
+    const c = clients.find((x) => x.id === ok.client_id)
+    if (!appointment && c?.phone && new Date(ok.starts_at).getTime() > Date.now()) setCreated(ok)
+    else onClose()
+  }
+
+  const closeCreated = () => {
+    setCreated(null)
+    onClose()
   }
 
   const conflictClient = conflict ? `${toLisbonTime(new Date(conflict.starts_at))}–${toLisbonTime(new Date(conflict.ends_at))} (${conflict.service_name})` : ''
 
   return (
+    <>
+    <AppointmentMessageModal
+      open={open && !!created}
+      onClose={closeCreated}
+      appointment={created}
+      client={createdClient}
+      kind="confirmacao_marcacao"
+      heading={{ title: 'Marcação criada', description: 'Enviar a confirmação à cliente por WhatsApp?' }}
+    />
     <Modal
-      open={open}
+      open={open && !created}
       onClose={onClose}
       title={appointment ? 'Editar marcação' : 'Nova marcação'}
       footer={
@@ -175,5 +197,6 @@ export function AppointmentFormModal({
         <Textarea label="Notas" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} fieldClassName="sm:col-span-2" />
       </form>
     </Modal>
+    </>
   )
 }

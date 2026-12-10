@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Database, Download, KeyRound, LogOut, MessageSquareText, Plus, Scissors, ShieldCheck, UserRound } from 'lucide-react'
 import { useClients, useProfile, useSaveProfile, useSaveService, useServices, useTreatments } from '@/data/hooks'
 import { SERVICE_CATEGORIES, type ServiceCategory } from '@/domain/constants'
-import { DEFAULT_TEMPLATES, TEMPLATE_KEYS, renderTemplate, type TemplateKey } from '@/domain/messages'
+import { APPOINTMENT_TEMPLATE_KEYS, DEFAULT_TEMPLATES, TEMPLATE_KEYS, renderTemplate, type TemplateKey } from '@/domain/messages'
 import { addDays, daysBetween, formatDate, todayISO } from '@/lib/dates'
 import { formatEuro, parseDecimal } from '@/lib/format'
 import { normalizePhone } from '@/lib/phone'
@@ -225,6 +225,8 @@ function TemplatesSection() {
     daysSince: 36,
     lastTreatmentOn: addDays(todayISO(), -36),
     dueOn: addDays(todayISO(), -1),
+    appointmentDate: addDays(todayISO(), 2),
+    appointmentTime: '15:30',
   })
 
   const persist = (next: Partial<Record<TemplateKey, string>>) => {
@@ -240,7 +242,9 @@ function TemplatesSection() {
         </Select>
         <Textarea className="mt-4" rows={7} value={value} onChange={(e) => setDrafts({ ...drafts, [key]: e.target.value })} aria-label="Texto do modelo" />
         <p className="mt-2 text-xs leading-relaxed text-ink-faint">
-          Marcadores: {'{nome}'} {'{servico}'} {'{tempo}'} {'{dias}'} {'{data_ultimo}'} {'{data_prevista}'} {'{salao}'} {'{disponibilidade}'}
+          Marcadores: {(APPOINTMENT_TEMPLATE_KEYS as readonly string[]).includes(key)
+            ? <>{'{nome}'} {'{servico}'} {'{data_marcacao}'} {'{hora}'} {'{salao}'}</>
+            : <>{'{nome}'} {'{servico}'} {'{tempo}'} {'{dias}'} {'{data_ultimo}'} {'{data_prevista}'} {'{salao}'} {'{disponibilidade}'}</>}
         </p>
         <div className="mt-4 flex justify-end gap-2">
           <Button variant="ghost" onClick={() => { const n = { ...drafts }; delete n[key]; setDrafts(n); persist(n) }}>Repor original</Button>

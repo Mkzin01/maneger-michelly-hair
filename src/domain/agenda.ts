@@ -1,4 +1,4 @@
-import { addDays, startOfMonth, startOfWeek, endOfMonth } from '@/lib/dates'
+import { addDays, startOfMonth, startOfWeek, endOfMonth, toLisbonDate, toLisbonTime } from '@/lib/dates'
 
 export interface SlotLike {
   id?: string
@@ -42,4 +42,78 @@ export function monthGrid(iso: string): string[][] {
     if (weeks.length >= 6) break
   }
   return weeks
+}
+
+// -----------------------------------------------------------------------------
+// Dia na agenda (grelha de horas, modo salão) e mensagens da marcação
+// -----------------------------------------------------------------------------
+
+export interface AppointmentLike extends SlotLike {
+  confirmation_sent_at?: string | null
+  reminder_sent_at?: string | null
+}
+
+/** O lembrete fica pendente nas 2 horas antes da marcação (pedido: enviar cerca de 1 hora antes). */
+export const REMINDER_WINDOW_MINUTES = 120
+
+export const isActiveStatus = (status: string) => status === 'scheduled' || status === 'confirmed'
+
+/** Minutos desde a meia-noite, na hora de Lisboa. */
+export function lisbonMinutes(date: Date): number {
+  const [h, m] = toLisbonTime(date).split(':').map(Number)
+  return h * 60 + m
+}
+
+/** Horas a mostrar na grelha do dia: o horário normal do salão, alargado se houver marcações fora dele. */
+export function dayHourRange(items: SlotLike[], openHour = 8, closeHour = 20): { start: number; end: number } {
+  let start = openHour
+  let end = closeHour
+  for (const a of items) {
+    const s = new Date(a.starts_at)
+    const e = new Date(a.ends_at)
+    start = Math.min(start, Math.floor(lisbonMinutes(s) / 60))
+    const endMinutes = toLisbonDate(e) !== toLisbonDate(s) ? 24 * 60 : lisbonMinutes(e)
+    end = Math.max(end, Math.ceil(endMinutes / 60))
+  }
+  return { start: Math.max(0, start), end: Math.min(24, end) }
+}
+
+export type ReminderState = 'sent' | 'due' | 'later' | 'none'
+
+/** Estado do lembrete: "due" quando falta pouco para a marcação e ainda não foi enviado. */
+export function reminderState(a: AppointmentLike, now: Date): ReminderState {
+  if (a.reminder_sent_at) return 'sent'
+  if (!isActiveStatus(a.status)) return 'none'
+  const minutes = (new Date(a.starts_at).getTime() - now.getTime()) / 60000
+  if (minutes <= 0) return 'none'
+  return minutes <= REMINDER_WINDOW_MINUTES ? 'due' : 'later'
+}
+
+export type ConfirmationState = 'sent' | 'pending' | 'none'
+
+/** Estado da confirmação: pendente enquanto a marcação está ativa, é futura e a mensagem não foi enviada. */
+export function confirmationState(a: AppointmentLike, now: Date): ConfirmationState {
+  if (a.confirmation_sent_at) return 'sent'
+  if (!isActiveStatus(a.status) || new Date(a.starts_at).getTime() <= now.getTime()) return 'none'
+  return 'pending'
+}
+
+/** Marcação a decorrer agora e a próxima marcação ativa. */
+export function currentAndNext<T extends SlotLike>(items: T[], now: Date): { current: T | null; next: T | null } {
+  const t = now.getTime()
+  const sorted = [...items].sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+  const current =
+    sorted.find((a) => (isActiveStatus(a.status) || a.status === 'completed') && new Date(a.starts_at).getTime() <= t && t < new Date(a.ends_at).getTime()) ?? null
+  const next = sorted.find((a) => isActiveStatus(a.status) && new Date(a.starts_at).getTime() > t) ?? null
+  return { current, next }
+}
+
+/** "em 25 min", "em 1 h 10 min" */
+export function formatCountdown(minutes: number): string {
+  const m = Math.max(0, Math.round(minutes))
+  if (m < 1) return 'agora'
+  if (m < 60) return `em ${m} min`
+  const h = Math.floor(m / 60)
+  const r = m % 60
+  return r ? `em ${h} h ${r} min` : `em ${h} h`
 }

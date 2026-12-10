@@ -185,7 +185,9 @@ export default function TreatmentFormPage() {
       if (beforeFiles.length) await upload.mutateAsync({ clientId: clientId!, treatmentId: savedId, kind: 'antes', takenOn: date, files: beforeFiles }).catch(() => null)
       if (afterFiles.length) await upload.mutateAsync({ clientId: clientId!, treatmentId: savedId, kind: 'depois', takenOn: date, files: afterFiles }).catch(() => null)
     }
-    navigate(`/clientes/${clientId}?tab=historico`, { replace: true })
+    // Vindo do modo salão (iPad), volta à agenda do dia em vez da ficha da cliente.
+    const back = params.get('voltar')
+    navigate(back && back.startsWith('/') && !back.startsWith('//') ? back : `/clientes/${clientId}?tab=historico`, { replace: true })
   }
 
   if (loadingServices || (id && existing.isLoading)) return <PageLoader />

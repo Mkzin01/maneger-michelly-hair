@@ -1,11 +1,12 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/lib/auth'
 import { db, friendlyError, supabase } from '@/lib/supabase'
 import { PageLoader } from '@/components/ui/misc'
 import { Button } from '@/components/ui/Button'
 import { AppShell } from '@/components/layout/AppShell'
+import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { QuickActionsProvider } from '@/components/QuickActions'
 import { LoginPage } from '@/pages/auth/LoginPage'
 import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage'
@@ -24,6 +25,7 @@ const MaintenancePage = lazy(() => import('@/pages/MaintenancePage'))
 const RecoveryPage = lazy(() => import('@/pages/RecoveryPage'))
 const PhotosPage = lazy(() => import('@/pages/PhotosPage'))
 const SettingsPage = lazy(() => import('@/pages/SettingsPage'))
+const SalonModePage = lazy(() => import('@/pages/SalonModePage'))
 
 /** Garante o perfil e o catálogo inicial na primeira sessão. */
 function Bootstrap({ children }: { children: ReactNode }) {
@@ -62,7 +64,7 @@ function Protected() {
   return (
     <Bootstrap>
       <QuickActionsProvider>
-        <AppShell />
+        <Outlet />
       </QuickActionsProvider>
     </Bootstrap>
   )
@@ -95,6 +97,9 @@ export default function App() {
         <Route path="/recuperar-palavra-passe" element={<PublicOnly><ForgotPasswordPage /></PublicOnly>} />
         <Route path="/redefinir-palavra-passe" element={<ResetPasswordPage />} />
         <Route element={<Protected />}>
+          {/* Modo salão (iPad): ecrã inteiro, sem menu */}
+          <Route path="salao" element={<ErrorBoundary resetKey="salao"><SalonModePage /></ErrorBoundary>} />
+          <Route element={<AppShell />}>
           <Route index element={<DashboardPage />} />
           <Route path="clientes" element={<ClientsPage />} />
           <Route path="clientes/:id" element={<ClientDetailPage />} />
@@ -109,6 +114,7 @@ export default function App() {
           <Route path="fotografias" element={<PhotosPage />} />
           <Route path="definicoes" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
         </Route>
       </Routes>
     </Suspense>

@@ -60,6 +60,9 @@ export function friendlyError(err: unknown): string {
     case '28000':
       return 'A sua sessão expirou. Inicie sessão novamente.'
   }
+  // Coluna nova ainda não criada no projeto Supabase (falta aplicar uma atualização da base de dados).
+  if (e?.code === 'PGRST204' || e?.code === '42703' || /column .* does not exist|Could not find the '.*' column/i.test(msg))
+    return 'A base de dados precisa de ser atualizada. Cole o ficheiro mais recente de supabase/atualizacoes/ no SQL Editor do Supabase.'
   if (/Invalid login credentials/i.test(msg)) return 'Email ou palavra-passe incorretos.'
   if (/Email not confirmed/i.test(msg)) return 'O email ainda não foi confirmado.'
   if (/Password should be|weak/i.test(msg)) return 'A palavra-passe é demasiado fraca (mínimo 10 caracteres, com letras e números).'

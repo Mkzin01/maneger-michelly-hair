@@ -1,5 +1,5 @@
 import { firstName } from '@/lib/format'
-import { formatDate } from '@/lib/dates'
+import { formatDate, formatDateLong } from '@/lib/dates'
 import type { MaintenanceStatus } from './maintenance'
 
 /**
@@ -16,6 +16,8 @@ import type { MaintenanceStatus } from './maintenance'
  *   {data_prevista}   data prevista da manutenção (dd/mm/aaaa)
  *   {salao}           nome do salão
  *   {disponibilidade} frase sobre horários livres (só se a Michelly a ativar)
+ *   {data_marcacao}   dia da marcação ("sexta-feira, 12 de dezembro")
+ *   {hora}            hora da marcação ("15:30")
  */
 export const TEMPLATE_KEYS = {
   retoque_raiz: 'Retoque de raiz',
@@ -28,6 +30,8 @@ export const TEMPLATE_KEYS = {
   geral: 'Outros serviços',
   atrasada: 'Cliente atrasada',
   sem_historico: 'Sem histórico de atendimentos',
+  confirmacao_marcacao: 'Confirmação de marcação',
+  lembrete_marcacao: 'Lembrete de marcação (no próprio dia)',
 } as const
 export type TemplateKey = keyof typeof TEMPLATE_KEYS
 
@@ -52,7 +56,15 @@ export const DEFAULT_TEMPLATES: Record<TemplateKey, string> = {
     'Olá, {nome}! ❤️ Já sentimos a tua falta na {salao}! Já passou o período que tínhamos previsto para a tua manutenção. Gostaríamos de saber como está o teu cabelo e se gostarias de agendar uma visita connosco.{disponibilidade}',
   sem_historico:
     'Olá, {nome}! ❤️ Tudo bem? Gostaríamos de saber como estás e se gostarias de marcar uma visita na {salao}.{disponibilidade}',
+  confirmacao_marcacao:
+    'Olá, {nome}! ❤️ A tua marcação na {salao} está confirmada: {servico}, {data_marcacao}, às {hora}. Se precisares de alterar, avisa-me por aqui. Até breve!',
+  lembrete_marcacao:
+    'Olá, {nome}! ✨ Só para lembrar: hoje às {hora} tens a tua marcação de {servico} na {salao}. Até já!',
 }
+
+/** Modelos de mensagem ligados a uma marcação (não fazem parte da inteligência de manutenção). */
+export const APPOINTMENT_TEMPLATE_KEYS = ['confirmacao_marcacao', 'lembrete_marcacao'] as const
+export type AppointmentMessageKind = (typeof APPOINTMENT_TEMPLATE_KEYS)[number]
 
 export const AVAILABILITY_SENTENCE = ' Temos alguns horários disponíveis esta semana.'
 
@@ -66,6 +78,10 @@ export interface MessageContext {
   dueOn?: string | null
   status?: MaintenanceStatus | null
   mentionAvailability?: boolean
+  /** Dia da marcação (ISO, hora de Lisboa) */
+  appointmentDate?: string | null
+  /** Hora da marcação ("HH:MM", hora de Lisboa) */
+  appointmentTime?: string | null
 }
 
 /** Descrição natural do tempo decorrido. */
@@ -85,7 +101,7 @@ export function chooseTemplateKey(ctx: MessageContext): TemplateKey {
   if (ctx.daysSince === null || ctx.daysSince === undefined || !ctx.lastTreatmentOn) return 'sem_historico'
   if (ctx.status === 'atrasada') return 'atrasada'
   const cat = ctx.serviceCategory ?? ''
-  if (cat in DEFAULT_TEMPLATES && cat !== 'geral') return cat as TemplateKey
+  if (cat in DEFAULT_TEMPLATES && cat !== 'geral' && !(APPOINTMENT_TEMPLATE_KEYS as readonly string[]).includes(cat)) return cat as TemplateKey
   return 'geral'
 }
 
@@ -99,6 +115,8 @@ export function renderTemplate(template: string, ctx: MessageContext): string {
     data_prevista: ctx.dueOn ? formatDate(ctx.dueOn) : '',
     salao: ctx.salonName,
     disponibilidade: ctx.mentionAvailability ? AVAILABILITY_SENTENCE : '',
+    data_marcacao: ctx.appointmentDate ? formatDateLong(ctx.appointmentDate) : '',
+    hora: ctx.appointmentTime ?? '',
   }
   return template
     .replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? values[key] : match))
@@ -114,6 +132,16 @@ export function generateMessage(
   const key = chooseTemplateKey(ctx)
   const template = customTemplates[key]?.trim() || DEFAULT_TEMPLATES[key]
   return { key, text: renderTemplate(template, ctx) }
+}
+
+/** Mensagem de confirmação ou de lembrete de uma marcação. */
+export function generateAppointmentMessage(
+  kind: AppointmentMessageKind,
+  ctx: MessageContext,
+  customTemplates: Partial<Record<TemplateKey, string>> = {},
+): string {
+  const template = customTemplates[kind]?.trim() || DEFAULT_TEMPLATES[kind]
+  return renderTemplate(template, ctx)
 }
 
 /** Motivo do contacto a registar no histórico. */

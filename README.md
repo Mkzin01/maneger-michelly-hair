@@ -22,7 +22,9 @@ inteligência de manutenção, mensagens personalizadas, recuperação de client
 | --- | --- |
 | **Dashboard** | Clientes registadas, novas no mês, atendimentos, faturamento, despesas, margem estimada, próximas marcações, manutenção próxima/atrasada, clientes a contactar, recuperadas, gráficos de faturamento e atendimentos, alertas de stock. Tudo calculado a partir dos dados reais. |
 | **Clientes** | Criar, editar, pesquisar (nome/telefone/Instagram), arquivar. Ficha individual com dados pessoais, ciclos de manutenção, linha cronológica de atendimentos (produtos, fórmulas, custos, valores, fotografias), contactos e privacidade (RGPD). |
-| **Agenda** | Vistas diária, semanal e mensal. Criar, editar/reagendar, confirmar presença, cancelar, registar falta, concluir (abre o registo de atendimento pré-preenchido). Conflitos de horário bloqueados na interface **e** na base de dados (restrição de exclusão). |
+| **Agenda** | Vistas diária, semanal e mensal. Criar, editar/reagendar, confirmar presença, cancelar, registar falta, concluir (abre o registo de atendimento pré-preenchido). Conflitos de horário bloqueados na interface **e** na base de dados (restrição de exclusão). No iPad e no computador, a vista diária é uma grelha de horas com a linha da hora atual; toque num horário livre para marcar. |
+| **Modo salão** (`/salao`) | Ecrã para um iPad ficar aberto no salão: relógio, «Agora» (com progresso), «A seguir» (com contagem decrescente), lembretes por enviar, resumo do dia e grelha de horas. Atualiza-se sozinho a cada 30 s, volta a «Hoje» após 3 min sem toques, passa para o dia seguinte à meia-noite, mantém o ecrã ligado (quando o browser o permite) e pode mostrar os nomes de forma discreta («Ana C.»). |
+| **Confirmações e lembretes** | Depois de criar uma marcação, a app propõe enviar a confirmação por WhatsApp (texto pronto, editável). Nas 2 horas antes da marcação, o lembrete aparece como «por enviar» na agenda e no modo salão. A Michelly toca em «Enviar», o WhatsApp abre com o texto e, ao confirmar, fica registado na marcação. Os textos são editáveis em Definições → Mensagens. Nada é enviado automaticamente (ver abaixo). |
 | **Atendimentos** | Registo rápido (< 2 min): cliente, serviço, valor, desconto, produtos e quantidades (custo e stock automáticos), fórmula de coloração, observações técnicas, próxima manutenção, pagamento e fotografias antes/depois. Snapshots históricos de nomes e preços. |
 | **Produtos e stock** | Nome, marca, categoria, unidade (ml/g/un.), embalagem, preço, **custo por unidade automático**, stock mínimo, alertas, registo de compras (entrada de stock + despesa). |
 | **Financeiro** | Faturamento diário/semanal/mensal/anual, custos diretos, despesas operacionais, margem bruta e margem estimada (claramente distinta do lucro contabilístico), histórico de pagamentos, despesas por categoria, serviços mais rentáveis, exportação CSV. |
@@ -89,6 +91,16 @@ Os intervalos são sugestões, não regras universais; a app nunca recomenda pro
 ├── vercel.json          # SPA rewrites + cabeçalhos de segurança
 └── .env.example
 ```
+
+### Mensagens automáticas (não incluídas — porquê)
+
+O envio 100 % automático (sem tocar no telemóvel) é possível, mas exige um fornecedor pago:
+**WhatsApp Business Platform** (conta Meta Business verificada, modelos de mensagem aprovados pela Meta,
+custo por mensagem) ou um serviço de **SMS** (custo por SMS), além de uma função agendada no servidor
+(Supabase Edge Function + `pg_cron`, incluídas no plano gratuito) e do consentimento das clientes.
+A especificação original pede para nunca enviar automaticamente, por isso a app prepara as mensagens e
+regista os envios, mas é a Michelly quem as envia. A estrutura (`confirmation_sent_at`, `reminder_sent_at`)
+já está pronta para uma futura automação.
 
 ### Identidade visual e telemóvel
 
@@ -165,6 +177,19 @@ Ver **[docs/PUBLICACAO.md](docs/PUBLICACAO.md)** para o passo-a-passo completo. 
 3. Supabase → Authentication: **desativar "Allow new users to sign up"**, definir Site URL e Redirect URL (`https://<domínio>/redefinir-palavra-passe`), criar a conta da Michelly (Add user).
 4. Vercel: importar o repositório, definir `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (apenas a chave pública), publicar.
 5. No iPhone: abrir o site no Safari → Partilhar → **Adicionar ao ecrã principal**.
+6. No iPad do salão: igual ao ponto 5, abrir a app → Agenda → **Modo salão**. Em Definições do iPad → Ecrã e
+   brilho → **Bloqueio automático → Nunca** (e, opcionalmente, Acessibilidade → **Acesso guiado** para
+   prender o iPad nesta app).
+
+### Atualizações da base de dados
+
+Quando uma versão nova precisa de alterar a base de dados, o ficheiro fica em `supabase/atualizacoes/`.
+Abra-o, copie tudo e cole em Supabase → **SQL Editor** → Run (pode correr mais de uma vez sem problema).
+Instalações novas usam `supabase/instalar-tudo.sql`, que já inclui tudo.
+
+| Ficheiro | O que acrescenta |
+| --- | --- |
+| `2026-12-10-mensagens-marcacao.sql` | Registo de envio da confirmação e do lembrete de cada marcação |
 
 ### O que precisa de ser fornecido
 

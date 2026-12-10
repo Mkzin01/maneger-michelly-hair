@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { generateMessage, humanizeElapsed, renderTemplate } from './messages'
+import { chooseTemplateKey, generateAppointmentMessage, generateMessage, humanizeElapsed, renderTemplate } from './messages'
 
 const salon = 'Michelly Hair'
 
@@ -71,5 +71,17 @@ describe('mensagens personalizadas', () => {
     expect(humanizeElapsed(36)).toBe('cerca de 36 dias')
     expect(humanizeElapsed(95)).toBe('cerca de 3 meses')
     expect(humanizeElapsed(400)).toBe('mais de um ano')
+  })
+
+  it('gera confirmação e lembrete da marcação com data e hora reais', () => {
+    const ctx = { clientName: 'Ana Silva', salonName: 'Michelly Hair', serviceName: 'Retoque de raiz', appointmentDate: '2026-12-11', appointmentTime: '15:30' }
+    const conf = generateAppointmentMessage('confirmacao_marcacao', ctx)
+    expect(conf).toBe('Olá, Ana! ❤️ A tua marcação na Michelly Hair está confirmada: retoque de raiz, sexta-feira, 11 de dezembro, às 15:30. Se precisares de alterar, avisa-me por aqui. Até breve!')
+    expect(generateAppointmentMessage('lembrete_marcacao', ctx)).toContain('hoje às 15:30 tens a tua marcação de retoque de raiz')
+    expect(generateAppointmentMessage('lembrete_marcacao', ctx, { lembrete_marcacao: '{nome}, às {hora}!' })).toBe('Ana, às 15:30!')
+  })
+
+  it('modelos de marcação nunca são escolhidos para mensagens de manutenção', () => {
+    expect(chooseTemplateKey({ clientName: 'Ana', salonName: 'X', serviceCategory: 'confirmacao_marcacao', daysSince: 30, lastTreatmentOn: '2026-11-01' })).toBe('geral')
   })
 })

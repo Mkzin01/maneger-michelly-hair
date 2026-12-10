@@ -226,7 +226,9 @@ await step('Concluir marcação → atendimento com produto, pagamento e stock',
   await page.getByRole('button', { name: 'Concluir e registar atendimento' }).click()
   await page.waitForURL(/atendimentos\/novo\?marcacao=/)
   await page.getByText('Ana Silva').first().waitFor()
-  assert((await page.getByLabel('Valor', { exact: true }).inputValue()) === '35', 'valor previsto não pré-preenchido')
+  const valor = page.getByLabel('Valor', { exact: true })
+  for (let i = 0; i < 30 && (await valor.inputValue()) !== '35'; i++) await page.waitForTimeout(100)
+  assert((await valor.inputValue()) === '35', `valor previsto não pré-preenchido (${await valor.inputValue()})`)
   await page.getByLabel('Desconto').fill('5')
   await page.getByRole('button', { name: 'Produto' }).click()
   await page.getByLabel('Produto', { exact: true }).selectOption({ label: 'Tinta 7.1 · Marca X (180 ml)' })
@@ -475,8 +477,57 @@ await step('RLS: outra conta não acede a dados nem fotografias', async () => {
   assert((upd ?? []).length === 0, 'intrusa alterou cliente')
 })
 
+await step('Marcação futura: propor confirmação por WhatsApp e registar envio', async () => {
+  const tomorrow = new Date(Date.parse(`${today}T12:00:00Z`) + 86400000).toISOString().slice(0, 10)
+  await page.goto(`${APP}/agenda?dia=${tomorrow}`)
+  await page.getByRole('button', { name: 'Nova marcação' }).first().click()
+  let dlg = page.getByRole('dialog')
+  await dlg.getByLabel('Cliente').fill('Ana')
+  await dlg.getByRole('option', { name: /Ana Silva/ }).click()
+  await dlg.getByLabel('Serviço').selectOption({ label: 'Hidratação' })
+  await dlg.getByLabel('Data').fill(tomorrow)
+  await dlg.getByLabel('Hora').fill('11:00')
+  await dlg.getByRole('button', { name: 'Marcar' }).click()
+  dlg = page.getByRole('dialog', { name: 'Marcação criada' })
+  await dlg.waitFor()
+  const msg = await dlg.getByRole('textbox').inputValue()
+  assert(msg.includes('Ana') && msg.includes('11:00') && /hidratação/i.test(msg), `mensagem inesperada: ${msg}`)
+  await shot('03b-confirmacao-marcacao')
+  await page.evaluate(() => { window.__opened = [] })
+  await dlg.getByRole('button', { name: 'Abrir WhatsApp' }).click()
+  const opened = await page.evaluate(() => window.__opened)
+  assert(opened.length === 1 && opened[0].startsWith('https://wa.me/351'), `link WhatsApp inesperado: ${opened}`)
+  await page.getByRole('button', { name: 'Sim, foi enviada' }).click()
+  await page.getByText('Confirmação registada como enviada.').waitFor()
+  const { data } = await api.from('appointments').select('confirmation_sent_at, reminder_sent_at').eq('service_name', 'Hidratação').single()
+  assert(data.confirmation_sent_at && !data.reminder_sent_at, 'confirmação não registada')
+})
+
+await step('Modo salão no iPad (horizontal e vertical)', async () => {
+  for (const [w, h, n] of [[1180, 820, 'ipad-horizontal'], [820, 1180, 'ipad-vertical']]) {
+    const tab = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, timezoneId: 'Europe/Lisbon', locale: 'pt-PT', storageState: await ctx.storageState() })
+    const tp = await tab.newPage()
+    tp.on('pageerror', (e) => consoleErrors.push(String(e)))
+    await tp.goto(`${APP}/salao`)
+    await tp.getByText('A seguir').first().waitFor()
+    await tp.getByText(/Resumo de hoje/).waitFor()
+    await tp.waitForLoadState('networkidle')
+    const overflow = await tp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    assert(overflow <= 1, `scroll horizontal (${overflow}px) no modo salão ${n}`)
+    await tp.waitForTimeout(500)
+    await tp.screenshot({ path: `${OUT}${n}.png` })
+    if (n === 'ipad-horizontal') {
+      await tp.goto(`${APP}/agenda?dia=${today}`)
+      await tp.locator('[data-appointment]').first().waitFor()
+      await tp.waitForTimeout(400)
+      await tp.screenshot({ path: `${OUT}ipad-agenda-dia.png` })
+    }
+    await tab.close()
+  }
+})
+
 await step('Responsividade: sem scroll horizontal em telemóvel e computador', async () => {
-  const routes = ['/', '/clientes', `/clientes/${beatriz.id}`, '/agenda?vista=semana', '/agenda?vista=mes', '/atendimentos', '/produtos', '/financeiro', '/manutencao', '/recuperacao', '/fotografias', '/definicoes', '/definicoes?sec=servicos', '/definicoes?sec=mensagens', '/atendimentos/novo']
+  const routes = ['/', '/clientes', `/clientes/${beatriz.id}`, '/agenda?vista=semana', '/agenda?vista=mes', '/atendimentos', '/produtos', '/financeiro', '/manutencao', '/recuperacao', '/fotografias', '/definicoes', '/definicoes?sec=servicos', '/definicoes?sec=mensagens', '/atendimentos/novo', '/salao', `/agenda?dia=${today}`]
   for (const r of routes) {
     await page.goto(`${APP}${r}`)
     await page.waitForLoadState('networkidle')

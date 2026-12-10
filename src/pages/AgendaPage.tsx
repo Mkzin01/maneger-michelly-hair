@@ -1,18 +1,19 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { CalendarPlus, Check, ChevronLeft, ChevronRight, Pencil, Scissors, UserX, X } from 'lucide-react'
-import { useAppointments, useClients, useSetAppointmentStatus, useTreatments } from '@/data/hooks'
-import { monthGrid, weekDays } from '@/domain/agenda'
+import { BellRing, CalendarPlus, CheckCheck, ChevronLeft, ChevronRight, MonitorSmartphone } from 'lucide-react'
+import { useAppointments, useClients } from '@/data/hooks'
+import { confirmationState, lisbonMinutes, monthGrid, reminderState, weekDays } from '@/domain/agenda'
 import { APPOINTMENT_STATUS, type AppointmentStatus } from '@/domain/constants'
 import { addDays, addMonths, formatDateLong, formatDateMedium, formatMonth, formatWeekdayShort, startOfMonth, toLisbonDate, toLisbonTime, todayISO } from '@/lib/dates'
 import { formatEuro } from '@/lib/format'
-import { formatPhone } from '@/lib/phone'
 import type { Appointment } from '@/lib/types'
 import { Badge, Card, EmptyState, PageHeader, PageLoader, Segmented } from '@/components/ui/misc'
 import { Button, IconButton } from '@/components/ui/Button'
-import { Modal } from '@/components/ui/Modal'
-import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useQuickActions } from '@/components/quickActionsContext'
+import { DayTimeline } from '@/components/agenda/DayTimeline'
+import { AppointmentSheet } from '@/components/agenda/AppointmentSheet'
+import { useNow } from '@/hooks/useNow'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/lib/cn'
 
 type View = 'dia' | 'semana' | 'mes'
@@ -33,9 +34,12 @@ export default function AgendaPage() {
   const setDay = (d: string) => setParams((p) => { p.set('dia', d); return p }, { replace: true })
   const setView = (v: View) => setParams((p) => { p.set('vista', v); return p }, { replace: true })
 
-  const { data: appointments = [], isLoading } = useAppointments()
+  const { data: appointments = [], isLoading } = useAppointments({ refetchInterval: 60_000 })
   const { data: clients = [] } = useClients()
   const qa = useQuickActions()
+  const navigate = useNavigate()
+  const now = useNow(30_000)
+  const wide = useMediaQuery('(min-width: 768px)')
   const [selected, setSelected] = useState<Appointment | null>(null)
   const [showCancelled, setShowCancelled] = useState(false)
 
@@ -64,7 +68,12 @@ export default function AgendaPage() {
     <div>
       <PageHeader
         title="Agenda"
-        actions={<Button icon={<CalendarPlus className="size-4" />} onClick={() => qa.openAppointment({ defaults: { date: day >= today ? day : today } })}>Nova marcação</Button>}
+        actions={
+          <>
+            <Button variant="secondary" className="max-md:hidden" icon={<MonitorSmartphone className="size-4" />} onClick={() => navigate('/salao')}>Modo salão</Button>
+            <Button icon={<CalendarPlus className="size-4" />} onClick={() => qa.openAppointment({ defaults: { date: day >= today ? day : today } })}>Nova marcação</Button>
+          </>
+        }
       />
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
@@ -81,7 +90,28 @@ export default function AgendaPage() {
         </div>
       </div>
 
-      {view === 'dia' && <DayList items={byDay.get(day) ?? []} clientById={clientById} onSelect={setSelected} onNew={() => qa.openAppointment({ defaults: { date: day } })} />}
+      {view === 'dia' && (
+        <>
+          {/* Telemóvel: lista */}
+          {!wide && (
+            <DayList items={byDay.get(day) ?? []} clientById={clientById} now={now} onSelect={setSelected} onNew={() => qa.openAppointment({ defaults: { date: day } })} />
+          )}
+          {/* iPad e computador: grelha de horas */}
+          {wide && (
+          <Card className="px-3 pt-4 pb-2">
+            <DayTimeline
+              day={day}
+              items={byDay.get(day) ?? []}
+              now={now}
+              clientName={(id) => clientById.get(id)?.full_name ?? 'Cliente'}
+              onSelect={setSelected}
+              onEmptySlot={(time) => qa.openAppointment({ defaults: { date: day, time } })}
+            />
+            <p className="px-2 pt-2 text-right text-[12px] text-ink-faint">Toque num horário livre para criar uma marcação.</p>
+          </Card>
+          )}
+        </>
+      )}
 
       {view === 'semana' && (
         <div className="grid gap-3 lg:grid-cols-7">
@@ -149,12 +179,12 @@ export default function AgendaPage() {
         </Card>
       )}
 
-      <AppointmentSheet appointment={selected} onClose={() => setSelected(null)} clientById={clientById} />
+      <AppointmentSheet appointment={selected ? appointments.find((a) => a.id === selected.id) ?? selected : null} onClose={() => setSelected(null)} clientById={clientById} now={now} />
     </div>
   )
 }
 
-function DayList({ items, clientById, onSelect, onNew }: { items: Appointment[]; clientById: Map<string, { full_name: string; phone: string | null }>; onSelect: (a: Appointment) => void; onNew: () => void }) {
+function DayList({ items, clientById, now, onSelect, onNew }: { items: Appointment[]; clientById: Map<string, { full_name: string; phone: string | null }>; now: Date; onSelect: (a: Appointment) => void; onNew: () => void }) {
   if (items.length === 0)
     return <Card><EmptyState icon={<CalendarPlus className="size-6" />} title="Sem marcações" description="Dia livre na agenda." action={<Button onClick={onNew}>Nova marcação</Button>} /></Card>
   return (
@@ -162,9 +192,13 @@ function DayList({ items, clientById, onSelect, onNew }: { items: Appointment[];
       {items.map((a) => {
         const st = APPOINTMENT_STATUS[a.status as AppointmentStatus]
         const c = clientById.get(a.client_id)
+        const startMin = lisbonMinutes(new Date(a.starts_at))
+        const running = toLisbonDate(new Date(a.starts_at)) === todayISO(now) && a.status !== 'cancelled' && a.status !== 'no_show' && startMin <= lisbonMinutes(now) && lisbonMinutes(now) < startMin + a.duration_minutes
+        const reminder = reminderState(a, now)
+        const confirmation = confirmationState(a, now)
         return (
           <li key={a.id}>
-            <button onClick={() => onSelect(a)} className={cn('flex w-full items-stretch gap-4 rounded-3xl border border-line/70 bg-white p-4 text-left shadow-soft transition-all hover:-translate-y-0.5', a.status === 'cancelled' && 'opacity-60')}>
+            <button onClick={() => onSelect(a)} className={cn('flex w-full items-stretch gap-4 rounded-3xl border border-line/70 bg-white p-4 text-left shadow-soft transition-all hover:-translate-y-0.5 active:scale-[0.99]', a.status === 'cancelled' && 'opacity-60', running && 'ring-2 ring-rose-300')}>
               <div className="flex w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-sand">
                 <span className="tabular text-lg font-semibold">{toLisbonTime(new Date(a.starts_at))}</span>
                 <span className="tabular text-[11px] text-ink-faint">{toLisbonTime(new Date(a.ends_at))}</span>
@@ -173,77 +207,19 @@ function DayList({ items, clientById, onSelect, onNew }: { items: Appointment[];
                 <p className="truncate text-[16px] font-semibold">{c?.full_name ?? 'Cliente'}</p>
                 <p className="truncate text-sm text-ink-soft">{a.service_name} · {a.duration_minutes} min{a.expected_price != null ? ` · ${formatEuro(a.expected_price)}` : ''}</p>
                 {a.notes && <p className="mt-1 truncate text-xs text-ink-faint">{a.notes}</p>}
+                {(reminder === 'due' || reminder === 'sent' || confirmation === 'sent') && (
+                  <p className="mt-1.5 flex flex-wrap gap-1.5">
+                    {reminder === 'due' && <span className="inline-flex items-center gap-1 rounded-full bg-warning px-2 py-0.5 text-[11px] font-semibold text-white"><BellRing className="size-3" /> Enviar lembrete</span>}
+                    {reminder === 'sent' ? <span className="inline-flex items-center gap-1 text-[12px] text-success"><CheckCheck className="size-3.5" /> Lembrete enviado</span>
+                      : confirmation === 'sent' ? <span className="inline-flex items-center gap-1 text-[12px] text-success"><CheckCheck className="size-3.5" /> Confirmação enviada</span> : null}
+                  </p>
+                )}
               </div>
-              <Badge tone={st.tone} className="self-start">{st.label}</Badge>
+              <Badge tone={running ? 'accent' : st.tone} className="self-start">{running ? 'A decorrer' : st.label}</Badge>
             </button>
           </li>
         )
       })}
     </ul>
-  )
-}
-
-function AppointmentSheet({ appointment, onClose, clientById }: { appointment: Appointment | null; onClose: () => void; clientById: Map<string, { full_name: string; phone: string | null }> }) {
-  const setStatus = useSetAppointmentStatus()
-  const { data: treatments = [] } = useTreatments()
-  const navigate = useNavigate()
-  const qa = useQuickActions()
-  const [confirm, setConfirm] = useState<'cancelled' | 'no_show' | null>(null)
-  if (!appointment) return null
-  const a = appointment
-  const c = clientById.get(a.client_id)
-  const st = APPOINTMENT_STATUS[a.status as AppointmentStatus]
-  const active = a.status === 'scheduled' || a.status === 'confirmed'
-  const treatment = treatments.find((t) => t.appointment_id === a.id)
-
-  const change = async (status: AppointmentStatus) => {
-    await setStatus.mutateAsync({ id: a.id, status }).catch(() => null)
-    setConfirm(null)
-    onClose()
-  }
-
-  return (
-    <>
-      <Modal
-        open={!!appointment && !confirm}
-        onClose={onClose}
-        title={c?.full_name ?? 'Marcação'}
-        description={`${formatDateLong(toLisbonDate(new Date(a.starts_at)))} · ${toLisbonTime(new Date(a.starts_at))}–${toLisbonTime(new Date(a.ends_at))}`}
-        size="sm"
-      >
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={st.tone}>{st.label}</Badge>
-            <span className="text-sm text-ink-soft">{a.service_name}{a.expected_price != null ? ` · ${formatEuro(a.expected_price)} previsto` : ''}</span>
-          </div>
-          {c?.phone && <p className="text-sm text-ink-soft">Telefone: {formatPhone(c.phone)}</p>}
-          {a.notes && <p className="rounded-2xl bg-sand px-4 py-3 text-sm">{a.notes}</p>}
-          <div className="grid grid-cols-2 gap-2">
-            {active && (
-              <Button className="col-span-2" icon={<Scissors className="size-4" />} onClick={() => { onClose(); navigate(`/atendimentos/novo?marcacao=${a.id}`) }}>
-                Concluir e registar atendimento
-              </Button>
-            )}
-            {treatment && <Button className="col-span-2" variant="secondary" onClick={() => { onClose(); navigate(`/atendimentos/${treatment.id}/editar`) }}>Ver atendimento</Button>}
-            {a.status === 'scheduled' && <Button variant="soft" icon={<Check className="size-4" />} loading={setStatus.isPending} onClick={() => change('confirmed')}>Confirmar presença</Button>}
-            {active && <Button variant="secondary" icon={<Pencil className="size-4" />} onClick={() => { onClose(); qa.openAppointment({ appointment: a }) }}>Editar / reagendar</Button>}
-            {active && <Button variant="secondary" icon={<UserX className="size-4" />} onClick={() => setConfirm('no_show')}>Falta</Button>}
-            {active && <Button variant="secondary" className="text-danger" icon={<X className="size-4" />} onClick={() => setConfirm('cancelled')}>Cancelar</Button>}
-            {(a.status === 'cancelled' || a.status === 'no_show') && <Button variant="secondary" onClick={() => change('scheduled')}>Reabrir marcação</Button>}
-            <Button variant="ghost" className="col-span-2" onClick={() => { onClose(); navigate(`/clientes/${a.client_id}`) }}>Abrir ficha da cliente</Button>
-          </div>
-        </div>
-      </Modal>
-      <ConfirmDialog
-        open={!!confirm}
-        onClose={() => setConfirm(null)}
-        title={confirm === 'cancelled' ? 'Cancelar marcação?' : 'Registar falta?'}
-        description={confirm === 'cancelled' ? 'O horário fica livre na agenda.' : 'A falta fica registada no histórico da cliente. Não altera os ciclos de manutenção.'}
-        danger={confirm === 'cancelled'}
-        confirmLabel={confirm === 'cancelled' ? 'Cancelar marcação' : 'Registar falta'}
-        loading={setStatus.isPending}
-        onConfirm={() => change(confirm!)}
-      />
-    </>
   )
 }
