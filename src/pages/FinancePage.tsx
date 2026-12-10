@@ -3,7 +3,7 @@ import { Download, Info, Plus, Receipt, Wallet } from 'lucide-react'
 import { useClients, useDeletePayment, useExpenses, usePayments, useSavePayment, useTreatments } from '@/data/hooks'
 import { buildSeries, serviceProfitability, summarize, type Granularity } from '@/domain/finance'
 import { EXPENSE_CATEGORY, PAYMENT_METHOD, type ExpenseCategory, type PaymentMethod } from '@/domain/constants'
-import { addDays, endOfMonth, formatDate, formatDateMedium, formatMonth, formatMonthShort, startOfMonth, startOfWeek, todayISO } from '@/lib/dates'
+import { addDays, addMonths, endOfMonth, sameDayPreviousMonth, formatDate, formatDateMedium, formatMonth, formatMonthShort, startOfMonth, startOfWeek, todayISO } from '@/lib/dates'
 import { formatEuro, formatPercent, parseDecimal } from '@/lib/format'
 import { downloadFile, toCSV } from '@/lib/export'
 import type { Payment } from '@/lib/types'
@@ -38,6 +38,14 @@ export default function FinancePage() {
   }, [period, month, today])
 
   const s = useMemo(() => summarize(range, payments, expenses, treatments), [range, payments, expenses, treatments])
+  // Mês em curso: comparar com o mesmo período do mês anterior (do dia 1 até ao mesmo dia).
+  const currentMonth = period === 'mes' && startOfMonth(today) === range.from
+  const prev = useMemo(() => {
+    if (!currentMonth) return null
+    const from = addMonths(range.from, -1)
+    const to = sameDayPreviousMonth(today)
+    return { to, s: summarize({ from, to }, payments, expenses, treatments) }
+  }, [currentMonth, range.from, today, payments, expenses, treatments])
   const gran: Granularity = period === 'dia' ? 'day' : period === 'semana' ? 'week' : 'month'
   const series = useMemo(
     () =>
@@ -89,7 +97,17 @@ export default function FinancePage() {
         <Stat label="Custos diretos (produtos)" value={formatEuro(s.directCosts)} hint={`${s.completedTreatments} atendimentos concluídos`} />
         <Stat label="Margem bruta estimada" value={formatEuro(s.grossMargin)} hint="Faturamento − custos diretos" />
         <Stat label="Despesas operacionais" value={formatEuro(s.operatingExpenses)} hint="Renda, materiais, publicidade, outros" />
-        <Stat label="Margem estimada" value={formatEuro(s.estimatedMargin)} hint={s.marginRate !== null ? `${formatPercent(s.marginRate)} do faturamento` : '—'} />
+        <Stat
+          label="Margem estimada"
+          value={formatEuro(s.estimatedMargin)}
+          hint={
+            <>
+              {currentMonth && s.estimatedMargin < 0 && <span className="block">Despesas do mês já lançadas; receitas ainda a chegar.</span>}
+              {prev ? <span className="block">Mês passado até dia {Number(prev.to.slice(8, 10))}: {formatEuro(prev.s.estimatedMargin)}</span>
+                : <span className="block">{s.marginRate !== null ? `${formatPercent(s.marginRate)} do faturamento` : '—'}</span>}
+            </>
+          }
+        />
         <Stat label="Compras de stock" value={formatEuro(s.productPurchases)} hint="Despesas da categoria Produtos" />
       </section>
       <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-ink-faint">

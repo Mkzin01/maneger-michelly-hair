@@ -9,7 +9,7 @@ import { ClientPicker } from '@/components/ClientPicker'
 import { useClients, useProfile, useSaveContact, useTreatments } from '@/data/hooks'
 import { useMaintenanceRows } from '@/hooks/useMaintenance'
 import { MAINTENANCE_STATUS } from '@/domain/maintenance'
-import { contactReasonFor, generateMessage, type TemplateKey } from '@/domain/messages'
+import { ALL_SERVICES, contactReasonFor, generateMessage, type TemplateKey } from '@/domain/messages'
 import { CONTACT_CHANNEL, type ContactChannel } from '@/domain/constants'
 import { daysBetween, formatDate } from '@/lib/dates'
 import { formatPhone, whatsappLink } from '@/lib/phone'
@@ -53,15 +53,19 @@ export function MessageComposerModal({
 
   const client = clients.find((c) => c.id === clientId) ?? null
   const clientRows = useMemo(() => rows.filter((r) => r.clientId === clientId), [rows, clientId])
+  // Ciclos que pedem atenção (para a mensagem única sobre vários serviços).
+  const attention = useMemo(() => clientRows.filter((r) => r.result.status !== 'em_dia'), [clientRows])
 
   // Escolhe o ciclo mais urgente se nenhum serviço foi indicado.
   useEffect(() => {
     if (!open || !clientId) return
-    if (serviceId && clientRows.some((r) => r.serviceId === serviceId)) return
+    if (serviceId === ALL_SERVICES && attention.length > 1) return
+    if (serviceId && serviceId !== ALL_SERVICES && clientRows.some((r) => r.serviceId === serviceId)) return
     setServiceId(clientRows[0]?.serviceId ?? '')
-  }, [open, clientId, clientRows, serviceId])
+  }, [open, clientId, clientRows, attention, serviceId])
 
-  const row = clientRows.find((r) => r.serviceId === serviceId) ?? null
+  const combined = serviceId === ALL_SERVICES && attention.length > 1 ? attention : null
+  const row = combined ? null : clientRows.find((r) => r.serviceId === serviceId) ?? null
 
   // Último atendimento concluído (para clientes sem ciclo de manutenção).
   const lastTreatment = useMemo(
@@ -73,6 +77,22 @@ export function MessageComposerModal({
     if (!client) return null
     const salonName = profile?.salon_name ?? 'Michelly Hair'
     const custom = (profile?.message_templates ?? {}) as Partial<Record<TemplateKey, string>>
+    if (combined) {
+      // "Desde a tua última visita": o atendimento mais recente entre os serviços em falta.
+      const latest = combined.reduce((a, b) => (b.result.daysSince < a.result.daysSince ? b : a))
+      return generateMessage(
+        {
+          clientName: client.full_name,
+          salonName,
+          services: combined.map((r) => r.serviceName),
+          daysSince: latest.result.daysSince,
+          lastTreatmentOn: latest.lastTreatmentOn,
+          status: combined[0].result.status,
+          mentionAvailability,
+        },
+        custom,
+      )
+    }
     if (row) {
       return generateMessage(
         {
@@ -101,7 +121,7 @@ export function MessageComposerModal({
       },
       custom,
     )
-  }, [client, row, profile, mentionAvailability, lastTreatment, today])
+  }, [client, row, combined, profile, mentionAvailability, lastTreatment, today])
 
   useEffect(() => {
     if (generated && !edited) setText(generated.text)
@@ -132,7 +152,7 @@ export function MessageComposerModal({
         values: {
           client_id: client.id,
           service_id: row?.serviceId ?? null,
-          reason: contactReasonFor(row?.result.status ?? null),
+          reason: contactReasonFor((row ?? combined?.[0])?.result.status ?? null),
           message: text,
           channel,
           status: 'contactada',
@@ -196,6 +216,9 @@ export function MessageComposerModal({
               value={serviceId}
               onChange={(e) => { setServiceId(e.target.value); setEdited(false) }}
             >
+              {attention.length > 1 && (
+                <option value={ALL_SERVICES}>Todos em falta ({attention.length})</option>
+              )}
               {clientRows.map((r) => (
                 <option key={r.serviceId} value={r.serviceId}>
                   {r.serviceName} — {MAINTENANCE_STATUS[r.result.status].label} ({r.result.daysSince} dias)
@@ -214,7 +237,18 @@ export function MessageComposerModal({
               <span>Prevista: {formatDate(row.result.dueOn)}</span>
             </div>
           )}
-          {client && !row && (
+          {client && combined && (
+            <ul className="grid gap-1.5 text-[13px] text-ink-soft">
+              {combined.map((r) => (
+                <li key={r.serviceId} className="flex flex-wrap items-center gap-2">
+                  <Badge tone={MAINTENANCE_STATUS[r.result.status].tone}>{MAINTENANCE_STATUS[r.result.status].label}</Badge>
+                  <span className="font-medium text-ink">{r.serviceName}</span>
+                  <span>· {r.result.daysSince} dias</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {client && !row && !combined && (
             <p className="text-[13px] text-ink-faint">
               {lastTreatment
                 ? `Sem ciclo de manutenção ativo. Último atendimento: ${lastTreatment.service_name} em ${formatDate(lastTreatment.performed_on)}.`

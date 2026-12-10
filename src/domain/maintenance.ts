@@ -235,3 +235,50 @@ export function intervalSourceLabel(source: IntervalSource): string {
       return 'Intervalo do serviço'
   }
 }
+
+/** Ciclos de manutenção de uma cliente agrupados (uma linha por cliente na lista). */
+export interface ClientMaintenanceGroup {
+  clientId: string
+  clientName: string
+  phone: string | null
+  marketingConsent: boolean
+  /** Ciclos da cliente, do mais urgente para o menos urgente. */
+  rows: MaintenanceRow[]
+  /** O ciclo mais urgente (define o estado mostrado). */
+  worst: MaintenanceRow
+  nextAppointmentAt: string | null
+  lastContactAt: string | null
+  /** Todos os ciclos listados já foram contactados depois do último atendimento. */
+  contactedThisCycle: boolean
+}
+
+/** Agrupa as linhas por cliente, mantendo a ordem de urgência (as linhas já vêm ordenadas). */
+export function groupByClient(rows: MaintenanceRow[]): ClientMaintenanceGroup[] {
+  const groups = new Map<string, ClientMaintenanceGroup>()
+  for (const r of rows) {
+    const g = groups.get(r.clientId)
+    if (g) {
+      g.rows.push(r)
+      // Ciclos em dia não contam para "já contactada".
+      if (r.result.status !== 'em_dia') g.contactedThisCycle = g.contactedThisCycle && r.contactedThisCycle
+    } else {
+      groups.set(r.clientId, {
+        clientId: r.clientId,
+        clientName: r.clientName,
+        phone: r.phone,
+        marketingConsent: r.marketingConsent,
+        rows: [r],
+        worst: r,
+        nextAppointmentAt: r.nextAppointmentAt,
+        lastContactAt: r.lastContactAt,
+        contactedThisCycle: r.contactedThisCycle,
+      })
+    }
+  }
+  return [...groups.values()]
+}
+
+/** Número de clientes (não de ciclos) que precisam de contacto e ainda não foram contactadas. */
+export function countClientsToContact(rows: MaintenanceRow[]): number {
+  return new Set(rows.filter((r) => r.needsContact && !r.contactedThisCycle).map((r) => r.clientId)).size
+}

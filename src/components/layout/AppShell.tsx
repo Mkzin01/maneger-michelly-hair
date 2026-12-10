@@ -8,6 +8,7 @@ import { useQuickActions } from '@/components/quickActionsContext'
 import { useMaintenanceRows } from '@/hooks/useMaintenance'
 import { useProducts } from '@/data/hooks'
 import { stockLevel } from '@/domain/stock'
+import { countClientsToContact } from '@/domain/maintenance'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/cn'
 import { Logo } from './Logo'
@@ -38,7 +39,7 @@ function useBadges() {
   const { rows } = useMaintenanceRows()
   const { data: products = [] } = useProducts()
   return {
-    maintenance: rows.filter((r) => r.needsContact && !r.contactedThisCycle).length,
+    maintenance: countClientsToContact(rows),
     stock: products.filter((p) => p.active && stockLevel(p) !== 'ok').length,
   }
 }

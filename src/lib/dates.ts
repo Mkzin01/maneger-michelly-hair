@@ -70,6 +70,13 @@ export function addMonths(iso: string, months: number): string {
   return `${Math.floor(total / 12)}-${pad((total % 12) + 1)}-01`
 }
 
+/** O mesmo dia no mês anterior (31/03 → 28/02 ou 29/02). */
+export function sameDayPreviousMonth(iso: string): string {
+  const prevStart = addMonths(iso, -1)
+  const lastDay = Number(endOfMonth(prevStart).slice(8, 10))
+  return `${prevStart.slice(0, 8)}${pad(Math.min(Number(iso.slice(8, 10)), lastDay))}`
+}
+
 /** Segunda-feira da semana da data. */
 export function startOfWeek(iso: string): string {
   const dow = new Date(isoToUtcMs(iso)).getUTCDay() // 0 = domingo

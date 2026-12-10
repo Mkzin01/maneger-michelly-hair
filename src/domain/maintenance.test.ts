@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildMaintenanceRows, computeMaintenance } from './maintenance'
+import { buildMaintenanceRows, computeMaintenance, countClientsToContact, groupByClient } from './maintenance'
 
 const retoque = { enabled: true, min_days: 30, recommended_days: 35, max_days: 45, requires_evaluation: false }
 
@@ -149,5 +149,25 @@ describe('buildMaintenanceRows', () => {
     expect(rows[0].contactedThisCycle).toBe(true)
     expect(rows[0].lastContactStatus).toBe('contactada')
     expect(rows[0].needsContact).toBe(true)
+  })
+
+  it('agrupa os ciclos por cliente, do mais urgente para o menos urgente', () => {
+    const rows = buildMaintenanceRows({
+      ...base,
+      reminders: [
+        reminder('r1', 'c1', 's2', '2026-11-14'),
+        reminder('r2', 'c2', 's1', '2026-11-01'),
+        reminder('r3', 'c1', 's1', '2026-09-01'),
+      ],
+      upcomingAppointments: [],
+      contacts: [{ client_id: 'c1', service_id: 's1', contacted_at: '2026-12-05T10:00:00Z', status: 'contactada' }],
+    })
+    const groups = groupByClient(rows)
+    expect(groups.map((g) => g.clientId)).toEqual(['c1', 'c2'])
+    expect(groups[0].rows.map((r) => r.reminderId)).toEqual(['r3', 'r1'])
+    expect(groups[0].worst.result.status).toBe('atrasada')
+    // Só um dos ciclos foi contactado → o grupo ainda não está contactado
+    expect(groups[0].contactedThisCycle).toBe(false)
+    expect(countClientsToContact(rows)).toBe(2)
   })
 })

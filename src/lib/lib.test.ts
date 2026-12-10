@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { normalizePhone, whatsappLink, formatPhone } from './phone'
-import { daysBetween, todayISO, addDays, formatDate, ageOn, nextBirthday } from './dates'
+import { daysBetween, todayISO, addDays, formatDate, ageOn, nextBirthday, sameDayPreviousMonth } from './dates'
 import { parseDecimal, formatEuro } from './format'
 import { unitCost, stockLevel, consumptionCost } from '@/domain/stock'
 
@@ -60,5 +60,14 @@ describe('valores e stock', () => {
     expect(stockLevel({ quantity_available: 50, min_stock: 60 })).toBe('baixo')
     expect(stockLevel({ quantity_available: 0, min_stock: 60 })).toBe('esgotado')
     expect(stockLevel({ quantity_available: 100, min_stock: 60 })).toBe('ok')
+  })
+})
+
+describe('sameDayPreviousMonth', () => {
+  it('mesmo dia, ajustado ao fim de mês e à mudança de ano', () => {
+    expect(sameDayPreviousMonth('2026-12-10')).toBe('2026-11-10')
+    expect(sameDayPreviousMonth('2026-03-31')).toBe('2026-02-28')
+    expect(sameDayPreviousMonth('2028-03-30')).toBe('2028-02-29')
+    expect(sameDayPreviousMonth('2027-01-15')).toBe('2026-12-15')
   })
 })

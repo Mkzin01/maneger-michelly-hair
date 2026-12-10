@@ -84,4 +84,12 @@ describe('mensagens personalizadas', () => {
   it('modelos de marcação nunca são escolhidos para mensagens de manutenção', () => {
     expect(chooseTemplateKey({ clientName: 'Ana', salonName: 'X', serviceCategory: 'confirmacao_marcacao', daysSince: 30, lastTreatmentOn: '2026-11-01' })).toBe('geral')
   })
+
+  it('uma só mensagem quando faltam vários serviços', () => {
+    const r = generateMessage({ clientName: 'Beatriz Costa', salonName: 'Michelly Hair', services: ['Retoque de raiz', 'Hidratação', 'Corte'], daysSince: 40, lastTreatmentOn: '2026-10-31', status: 'atrasada' })
+    expect(r.key).toBe('varios_servicos')
+    expect(r.text).toContain('Olá, Beatriz!')
+    expect(r.text).toContain('retoque de raiz, hidratação e corte')
+    expect(r.text).toContain('cerca de 40 dias')
+  })
 })

@@ -225,6 +225,7 @@ function TemplatesSection() {
     daysSince: 36,
     lastTreatmentOn: addDays(todayISO(), -36),
     dueOn: addDays(todayISO(), -1),
+    services: key === 'varios_servicos' ? ['Retoque de raiz', 'Hidratação'] : null,
     appointmentDate: addDays(todayISO(), 2),
     appointmentTime: '15:30',
   })
@@ -244,6 +245,7 @@ function TemplatesSection() {
         <p className="mt-2 text-xs leading-relaxed text-ink-faint">
           Marcadores: {(APPOINTMENT_TEMPLATE_KEYS as readonly string[]).includes(key)
             ? <>{'{nome}'} {'{servico}'} {'{data_marcacao}'} {'{hora}'} {'{salao}'}</>
+            : key === 'varios_servicos' ? <>{'{nome}'} {'{servicos}'} {'{tempo}'} {'{salao}'} {'{disponibilidade}'}</>
             : <>{'{nome}'} {'{servico}'} {'{tempo}'} {'{dias}'} {'{data_ultimo}'} {'{data_prevista}'} {'{salao}'} {'{disponibilidade}'}</>}
         </p>
         <div className="mt-4 flex justify-end gap-2">

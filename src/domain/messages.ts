@@ -18,6 +18,7 @@ import type { MaintenanceStatus } from './maintenance'
  *   {disponibilidade} frase sobre horários livres (só se a Michelly a ativar)
  *   {data_marcacao}   dia da marcação ("sexta-feira, 12 de dezembro")
  *   {hora}            hora da marcação ("15:30")
+ *   {servicos}        vários serviços ("retoque de raiz e hidratação")
  */
 export const TEMPLATE_KEYS = {
   retoque_raiz: 'Retoque de raiz',
@@ -28,6 +29,7 @@ export const TEMPLATE_KEYS = {
   hidratacao: 'Hidratação',
   tratamento: 'Tratamento capilar',
   geral: 'Outros serviços',
+  varios_servicos: 'Vários serviços em falta',
   atrasada: 'Cliente atrasada',
   sem_historico: 'Sem histórico de atendimentos',
   confirmacao_marcacao: 'Confirmação de marcação',
@@ -52,6 +54,8 @@ export const DEFAULT_TEMPLATES: Record<TemplateKey, string> = {
     'Olá, {nome}! ❤️ Tudo bem? Já passaram {tempo} desde o teu último tratamento capilar na {salao}. Como está a responder o teu cabelo? Podemos fazer uma nova avaliação para perceber qual o melhor passo seguinte.{disponibilidade}',
   geral:
     'Olá, {nome}! ❤️ Tudo bem? Já passaram {tempo} desde o teu último atendimento na {salao} ({servico}). Gostaríamos de saber como estás e se gostarias de marcar uma nova visita.{disponibilidade}',
+  varios_servicos:
+    'Olá, {nome}! ❤️ Tudo bem? Já passaram {tempo} desde a tua última visita à {salao} e está na altura de voltarmos a cuidar do teu cabelo: {servicos}. Se quiseres, podemos fazer tudo na mesma marcação.{disponibilidade} Gostarias de reservar?',
   atrasada:
     'Olá, {nome}! ❤️ Já sentimos a tua falta na {salao}! Já passou o período que tínhamos previsto para a tua manutenção. Gostaríamos de saber como está o teu cabelo e se gostarias de agendar uma visita connosco.{disponibilidade}',
   sem_historico:
@@ -66,6 +70,9 @@ export const DEFAULT_TEMPLATES: Record<TemplateKey, string> = {
 export const APPOINTMENT_TEMPLATE_KEYS = ['confirmacao_marcacao', 'lembrete_marcacao'] as const
 export type AppointmentMessageKind = (typeof APPOINTMENT_TEMPLATE_KEYS)[number]
 
+/** serviceId especial: mensagem única sobre todos os serviços em falta da cliente. */
+export const ALL_SERVICES = '__todos__'
+
 export const AVAILABILITY_SENTENCE = ' Temos alguns horários disponíveis esta semana.'
 
 export interface MessageContext {
@@ -78,6 +85,8 @@ export interface MessageContext {
   dueOn?: string | null
   status?: MaintenanceStatus | null
   mentionAvailability?: boolean
+  /** Vários serviços em falta (mensagem única para todos). */
+  services?: string[] | null
   /** Dia da marcação (ISO, hora de Lisboa) */
   appointmentDate?: string | null
   /** Hora da marcação ("HH:MM", hora de Lisboa) */
@@ -99,10 +108,17 @@ export function humanizeElapsed(days: number): string {
 
 export function chooseTemplateKey(ctx: MessageContext): TemplateKey {
   if (ctx.daysSince === null || ctx.daysSince === undefined || !ctx.lastTreatmentOn) return 'sem_historico'
+  if (ctx.services && ctx.services.length > 1) return 'varios_servicos'
   if (ctx.status === 'atrasada') return 'atrasada'
   const cat = ctx.serviceCategory ?? ''
   if (cat in DEFAULT_TEMPLATES && cat !== 'geral' && !(APPOINTMENT_TEMPLATE_KEYS as readonly string[]).includes(cat)) return cat as TemplateKey
   return 'geral'
+}
+
+/** "a, b e c" */
+export function joinList(items: string[]): string {
+  if (items.length <= 1) return items[0] ?? ''
+  return `${items.slice(0, -1).join(', ')} e ${items[items.length - 1]}`
 }
 
 export function renderTemplate(template: string, ctx: MessageContext): string {
@@ -117,6 +133,7 @@ export function renderTemplate(template: string, ctx: MessageContext): string {
     disponibilidade: ctx.mentionAvailability ? AVAILABILITY_SENTENCE : '',
     data_marcacao: ctx.appointmentDate ? formatDateLong(ctx.appointmentDate) : '',
     hora: ctx.appointmentTime ?? '',
+    servicos: joinList((ctx.services ?? (ctx.serviceName ? [ctx.serviceName] : [])).map((s) => s.toLowerCase())),
   }
   return template
     .replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? values[key] : match))

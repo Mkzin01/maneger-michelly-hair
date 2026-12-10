@@ -275,33 +275,39 @@ await step('Semear histórico: atrasada, prevista e aproximando-se', async () =>
   }
 })
 
+const mrow = (name) => page.locator('li', { has: page.getByText(name, { exact: true }) }).first()
 await step('Clientes para contactar: estados e dias calculados', async () => {
   await page.goto(`${APP}/manutencao?estado=todos`)
-  const card = (name) => page.locator('li', { has: page.getByRole('link', { name, exact: true }) }).first()
-  await card('Carla Mendes').getByText('Atrasada').waitFor()
-  await card('Carla Mendes').getByText('140', { exact: true }).waitFor()
-  const bea = page.locator('li', { has: page.getByText('Retoque de raiz', { exact: true }) }).filter({ hasText: 'Beatriz Costa' })
-  await bea.getByText('Manutenção prevista').waitFor()
-  await bea.getByText('36', { exact: true }).waitFor()
-  await card('Sofia Reis').getByText('Aproximando-se').waitFor()
-  await card('Sofia Reis').getByText('Sem consentimento comercial').waitFor()
+  // Uma linha por cliente; os ciclos de cada serviço aparecem ao tocar na linha.
+  await mrow('Carla Mendes').getByText('Atrasada', { exact: true }).waitFor()
+  await mrow('Carla Mendes').getByText('Madeixas · há 140 dias').waitFor()
+  const bea = mrow('Beatriz Costa')
+  assert((await page.getByText('Beatriz Costa', { exact: true }).count()) === 1, 'Beatriz devia aparecer uma só vez')
+  await bea.getByText('Prevista', { exact: true }).waitFor()
+  await bea.getByText('Retoque de raiz (36 d) · Hidratação (5 d)').waitFor()
   await shot('06-manutencao')
+  await page.getByText('Beatriz Costa', { exact: true }).click()
+  const retoque = bea.locator('li', { hasText: 'Retoque de raiz' })
+  await retoque.getByText('Manutenção prevista').waitFor()
+  await retoque.getByText('36', { exact: true }).waitFor()
+  await bea.getByRole('link', { name: 'Abrir ficha da cliente' }).waitFor()
+  await mrow('Sofia Reis').getByText('Aproximando-se').waitFor()
+  await mrow('Sofia Reis').getByText('Sem consentimento comercial').waitFor()
 })
 
 await step('Filtros por estado e serviço', async () => {
   await page.goto(`${APP}/manutencao?estado=atrasada`)
-  await page.getByRole('link', { name: 'Carla Mendes', exact: true }).waitFor()
-  assert(!(await page.getByRole('link', { name: 'Beatriz Costa', exact: true }).count()), 'filtro de estado falhou')
+  await page.getByText('Carla Mendes', { exact: true }).waitFor()
+  assert(!(await page.getByText('Beatriz Costa', { exact: true }).count()), 'filtro de estado falhou')
   await page.goto(`${APP}/manutencao?estado=todos`)
   await page.getByLabel('Filtrar por serviço').selectOption({ label: 'Hidratação' })
-  await page.getByRole('link', { name: 'Sofia Reis', exact: true }).waitFor()
-  assert(!(await page.getByRole('link', { name: 'Carla Mendes', exact: true }).count()), 'filtro de serviço falhou')
+  await page.getByText('Sofia Reis', { exact: true }).waitFor()
+  assert(!(await page.getByText('Carla Mendes', { exact: true }).count()), 'filtro de serviço falhou')
 })
 
 await step('Mensagem personalizada → WhatsApp → contacto confirmado', async () => {
   await page.goto(`${APP}/manutencao?estado=prevista`)
-  const bea = page.locator('li', { hasText: 'Beatriz Costa' }).filter({ hasText: 'Retoque de raiz' })
-  await bea.getByRole('button', { name: 'WhatsApp' }).click()
+  await page.getByRole('button', { name: 'WhatsApp a Beatriz Costa' }).click()
   const dlg = page.getByRole('dialog')
   const msg = dlg.getByLabel('Mensagem', { exact: true })
   await msg.waitFor()
@@ -328,7 +334,7 @@ await step('Mensagem personalizada → WhatsApp → contacto confirmado', async 
 
 await step('Sem consentimento comercial o WhatsApp fica bloqueado', async () => {
   await page.goto(`${APP}/manutencao?estado=todos`)
-  await page.locator('li', { hasText: 'Sofia Reis' }).getByRole('button', { name: 'WhatsApp' }).click()
+  await page.getByRole('button', { name: 'WhatsApp a Sofia Reis' }).click()
   const dlg = page.getByRole('dialog')
   await dlg.getByText(/não autorizou comunicações comerciais/).waitFor()
   assert(await dlg.getByRole('button', { name: 'Abrir WhatsApp' }).isDisabled(), 'WhatsApp devia estar desativado')
@@ -356,19 +362,19 @@ await step('Cliente recuperada após novo atendimento', async () => {
   await page.getByText(/Regressou/).first().waitFor()
   await shot('08-recuperacao')
   await page.goto(`${APP}/manutencao?estado=todos`)
-  const bea = page.locator('li', { hasText: 'Beatriz Costa' }).filter({ hasText: 'Retoque de raiz' })
-  await bea.getByText('Em dia').waitFor()
+  await mrow('Beatriz Costa').getByText('Em dia', { exact: true }).waitFor()
 })
 
 await step('Previsão individual por cliente e serviço', async () => {
   await page.goto(`${APP}/manutencao?estado=todos`)
-  await page.locator('li', { hasText: 'Carla Mendes' }).getByRole('button', { name: 'Ajustar previsão' }).click()
+  await page.getByText('Carla Mendes', { exact: true }).click()
+  await mrow('Carla Mendes').getByRole('button', { name: 'Ajustar' }).click()
   const dlg = page.getByRole('dialog')
   await dlg.getByLabel('Intervalo individual (dias)').fill('145')
   await dlg.getByRole('button', { name: 'Guardar' }).click()
   await page.getByText('Previsão de manutenção atualizada.').waitFor()
-  await page.locator('li', { hasText: 'Carla Mendes' }).getByText('Aproximando-se').waitFor()
-  await page.locator('li', { hasText: 'Carla Mendes' }).getByText(/Previsão individual da cliente: 145 dias/).waitFor()
+  await mrow('Carla Mendes').getByText('Aproximando-se').first().waitFor()
+  await mrow('Carla Mendes').getByText(/Previsão individual da cliente: 145 dias/).waitFor()
 })
 
 await step('Fotografias privadas: carregar, ver por URL temporária, bloquear acesso público', async () => {
@@ -441,7 +447,7 @@ await step('Dashboard com indicadores reais', async () => {
 await step('Pesquisa global', async () => {
   await page.getByRole('button', { name: 'Pesquisar' }).first().click()
   await page.getByPlaceholder(/Pesquisar clientes/).fill('carla')
-  await page.getByRole('button', { name: /Carla Mendes/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /Carla Mendes/ }).click()
   await page.waitForURL(new RegExp(`/clientes/${carla.id}`))
 })
 
