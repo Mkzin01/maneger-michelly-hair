@@ -111,6 +111,7 @@ export function Stat({
   icon,
   tone,
   onClick,
+  className,
 }: {
   label: string
   value: ReactNode
@@ -118,6 +119,7 @@ export function Stat({
   icon?: ReactNode
   tone?: 'default' | 'accent'
   onClick?: () => void
+  className?: string
 }) {
   const Comp = onClick ? 'button' : 'div'
   return (
@@ -127,13 +129,14 @@ export function Stat({
         'flex flex-col rounded-3xl border p-4 text-left transition-all sm:p-5',
         tone === 'accent' ? 'border-transparent bg-ink text-ivory' : 'border-line/70 bg-white shadow-soft',
         onClick && 'hover:-translate-y-0.5 hover:shadow-lift active:scale-[0.98]',
+        className,
       )}
     >
       <div className="flex items-center justify-between gap-2">
         <span className={cn('text-[13px] font-medium', tone === 'accent' ? 'text-ivory/70' : 'text-ink-soft')}>{label}</span>
         {icon && <span className={tone === 'accent' ? 'text-gold' : 'text-ink-faint'}>{icon}</span>}
       </div>
-      <span className="tabular mt-2 font-display text-[1.65rem] leading-tight font-bold tracking-[-0.03em]">{value}</span>
+      <span className="tabular mt-2 font-display text-[1.5rem] leading-tight font-bold tracking-[-0.03em] whitespace-nowrap sm:text-[1.65rem]">{value}</span>
       {hint && <span className={cn('mt-1 text-xs', tone === 'accent' ? 'text-ivory/60' : 'text-ink-faint')}>{hint}</span>}
     </Comp>
   )

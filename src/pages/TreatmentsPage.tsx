@@ -43,10 +43,10 @@ export default function TreatmentsPage() {
           {services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </Select>
       </div>
-      <div className="mb-6 grid grid-cols-3 gap-3">
-        <Stat label="Concluídos" value={done.length} />
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Stat label="Valor cobrado" value={formatEuro(revenue)} />
         <Stat label="Custos diretos" value={formatEuro(costs)} />
+        <Stat label="Concluídos" value={done.length} className="col-span-2 sm:col-span-1" />
       </div>
       {groups.length === 0 ? (
         <Card><EmptyState icon={<Scissors className="size-6" />} title="Sem atendimentos neste período" action={<ButtonLink to="/atendimentos/novo">Registar atendimento</ButtonLink>} /></Card>

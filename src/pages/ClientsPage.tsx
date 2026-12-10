@@ -68,9 +68,9 @@ export default function ClientsPage() {
       />
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
         <Input className="h-11" placeholder="Pesquisar por nome, telefone ou Instagram" leading={<Search className="size-4" />} value={q} onChange={(e) => setQ(e.target.value)} aria-label="Pesquisar clientes" fieldClassName="flex-1" />
-        <div className="flex items-center gap-2">
-          <Segmented size="sm" value={view} onChange={setView} options={[{ value: 'ativas', label: 'Ativas' }, { value: 'arquivadas', label: 'Arquivadas' }]} />
-          <Select aria-label="Ordenar" className="h-10 w-auto rounded-full text-sm" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+        <div className="flex min-w-0 items-center gap-2">
+          <Segmented size="sm" className="shrink-0" value={view} onChange={setView} options={[{ value: 'ativas', label: 'Ativas' }, { value: 'arquivadas', label: 'Arquivadas' }]} />
+          <Select aria-label="Ordenar" fieldClassName="min-w-0 flex-1 sm:flex-none" className="h-10 rounded-full text-sm sm:w-auto" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
             <option value="nome">Nome</option>
             <option value="ultima">Última visita</option>
             <option value="registo">Registo recente</option>
@@ -101,10 +101,15 @@ export default function ClientsPage() {
                       <p className="truncate text-[15px] font-medium">{c.full_name}</p>
                       <p className="truncate text-[13px] text-ink-faint">
                         {c.phone ? formatPhone(c.phone) : 'Sem telefone'}
-                        {last ? ` · última visita ${formatDate(last)} (${daysBetween(last, today)} dias)` : ' · sem atendimentos'}
+                        {last ? (
+                          <>
+                            <span className="sm:hidden"> · há {daysBetween(last, today)} dias</span>
+                            <span className="max-sm:hidden"> · última visita {formatDate(last)} ({daysBetween(last, today)} dias)</span>
+                          </>
+                        ) : ' · sem atendimentos'}
                       </p>
                     </div>
-                    {status && status !== 'em_dia' && <Badge tone={MAINTENANCE_STATUS[status].tone} className="hidden sm:inline-flex">{MAINTENANCE_STATUS[status].label}</Badge>}
+                    {status && status !== 'em_dia' && <Badge tone={MAINTENANCE_STATUS[status].tone} className="shrink-0">{MAINTENANCE_STATUS[status].label}</Badge>}
                     <ChevronRight className="size-4 shrink-0 text-ink-faint" />
                   </Link>
                 </li>

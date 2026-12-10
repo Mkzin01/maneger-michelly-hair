@@ -85,7 +85,14 @@ export function AppShell() {
 
   const sidebar = (
     <nav className="flex h-full flex-col" aria-label="Navegação principal">
-      <div className="px-6 pt-8 pb-7"><Logo className="w-36" /></div>
+      <div className="px-6 pt-8 pb-7"><Logo className="w-40" /></div>
+      <button
+        onClick={qa.openMenu}
+        className="mx-4 mb-2.5 flex h-11 items-center justify-center gap-2 rounded-2xl bg-ink text-[15px] font-semibold text-ivory shadow-soft transition-transform hover:bg-ink/90 active:scale-[0.98]"
+        aria-label="Atalhos"
+      >
+        <Plus className="size-4" /> Novo registo
+      </button>
       <button
         onClick={qa.openSearch}
         className="mx-4 mb-4 flex h-11 items-center gap-2.5 rounded-2xl border border-line bg-white px-3.5 text-sm text-ink-faint transition-colors hover:border-ink-faint"
@@ -169,14 +176,6 @@ export function AppShell() {
         </main>
       </div>
 
-      {/* Botão de atalhos (computador) */}
-      <button
-        onClick={qa.openMenu}
-        className="fixed right-8 bottom-8 z-30 hidden size-14 items-center justify-center rounded-full bg-ink text-ivory shadow-lift transition-transform hover:scale-105 active:scale-95 lg:flex"
-        aria-label="Atalhos"
-      >
-        <Plus className="size-6" />
-      </button>
 
       {/* Barra de navegação inferior (telemóvel) */}
       <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-ink/[0.07] bg-ivory/80 backdrop-blur-xl backdrop-saturate-150 lg:hidden" aria-label="Navegação">

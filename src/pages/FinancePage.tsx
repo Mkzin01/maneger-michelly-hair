@@ -70,9 +70,11 @@ export default function FinancePage() {
         title="Financeiro"
         actions={
           <>
-            <Button variant="secondary" icon={<Download className="size-4" />} onClick={exportCSV}>CSV</Button>
-            <Button variant="secondary" icon={<Wallet className="size-4" />} onClick={() => setPayment('new')}>Pagamento</Button>
-            <Button icon={<Receipt className="size-4" />} onClick={() => qa.openExpense()}>Despesa</Button>
+            <div className="flex w-full gap-2 sm:w-auto">
+              <Button variant="secondary" className="max-sm:px-4" icon={<Download className="size-4" />} onClick={exportCSV} aria-label="Exportar CSV"><span className="max-sm:hidden">CSV</span></Button>
+              <Button variant="secondary" className="max-sm:flex-1 max-sm:px-3" icon={<Wallet className="size-4" />} onClick={() => setPayment('new')}>Pagamento</Button>
+              <Button className="max-sm:flex-1 max-sm:px-3" icon={<Receipt className="size-4" />} onClick={() => qa.openExpense()}>Despesa</Button>
+            </div>
           </>
         }
       />

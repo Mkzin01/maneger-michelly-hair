@@ -8,7 +8,7 @@ import { computeRecovery } from '@/domain/recovery'
 import { MAINTENANCE_STATUS } from '@/domain/maintenance'
 import { stockLevel, STOCK_LEVEL } from '@/domain/stock'
 import { APPOINTMENT_STATUS, type AppointmentStatus } from '@/domain/constants'
-import { endOfMonth, formatDateLong, formatMonth, formatMonthShort, startOfMonth, toLisbonDate, toLisbonTime, todayISO } from '@/lib/dates'
+import { addDays, endOfMonth, formatDateLong, formatWeekdayShort, formatMonth, formatMonthShort, startOfMonth, toLisbonDate, toLisbonTime, todayISO } from '@/lib/dates'
 import { formatEuro, formatNumber, formatPercent, UNIT_LABEL } from '@/lib/format'
 import { Avatar, Badge, Card, CardHeader, EmptyState, PageLoader, Stat } from '@/components/ui/misc'
 import { ButtonLink } from '@/components/ui/Button'
@@ -95,7 +95,7 @@ export default function DashboardPage() {
         {/* Clientes a contactar */}
         <Card className="lg:col-span-3">
           <CardHeader
-            title={<span className="flex items-center gap-2"><BellRing className="size-4 text-rose-600" /> Clientes que precisam de contacto</span>}
+            title={<span className="flex items-center gap-2"><BellRing className="size-4 shrink-0 text-rose-600" /> Clientes a contactar</span>}
             subtitle={`${data.toContact.length} sem marcação e ainda não contactadas neste ciclo`}
             action={<ButtonLink to="/manutencao" variant="ghost" size="sm">Ver todas <ArrowRight className="size-4" /></ButtonLink>}
           />
@@ -137,7 +137,7 @@ export default function DashboardPage() {
                     <button onClick={() => navigate(`/agenda?dia=${day}`)} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left hover:bg-sand/60">
                       <span className="flex w-14 shrink-0 flex-col items-center rounded-xl bg-sand py-1.5">
                         <span className="tabular text-[15px] font-semibold">{toLisbonTime(d)}</span>
-                        <span className="text-[10px] text-ink-faint uppercase">{day === today ? 'hoje' : day.slice(8, 10) + '/' + day.slice(5, 7)}</span>
+                        <span className="text-[10px] text-ink-faint uppercase">{day === today ? 'hoje' : day === addDays(today, 1) ? 'amanhã' : day <= addDays(today, 6) ? formatWeekdayShort(day) : day.slice(8, 10) + '/' + day.slice(5, 7)}</span>
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[15px] font-medium">{clientName.get(a.client_id) ?? 'Cliente'}</span>

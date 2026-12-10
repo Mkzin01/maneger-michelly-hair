@@ -196,7 +196,7 @@ await step('Agenda: criar marcação e impedir conflito de horário', async () =
   await dlg.getByLabel('Hora').fill('09:00')
   await dlg.getByRole('button', { name: 'Marcar' }).click()
   await page.getByText('Marcação criada.').waitFor()
-  await page.getByText('Retoque de raiz · 90 min').waitFor()
+  await page.getByText('Retoque de raiz · 35,00 €').waitFor()
 
   await page.getByRole('button', { name: 'Nova marcação' }).first().click()
   dlg = page.getByRole('dialog')
@@ -214,7 +214,7 @@ await step('Agenda: criar marcação e impedir conflito de horário', async () =
 })
 
 await step('Agenda: confirmar presença', async () => {
-  await page.getByText('Retoque de raiz · 90 min').click()
+  await page.getByText('Retoque de raiz · 35,00 €').click()
   await page.getByRole('button', { name: 'Confirmar presença' }).click()
   await page.getByText('Presença confirmada.').waitFor()
   const { data } = await api.from('appointments').select('status').eq('id', appointmentId).single()
@@ -222,7 +222,7 @@ await step('Agenda: confirmar presença', async () => {
 })
 
 await step('Concluir marcação → atendimento com produto, pagamento e stock', async () => {
-  await page.getByText('Retoque de raiz · 90 min').click()
+  await page.getByText('Retoque de raiz · 35,00 €').click()
   await page.getByRole('button', { name: 'Concluir e registar atendimento' }).click()
   await page.waitForURL(/atendimentos\/novo\?marcacao=/)
   await page.getByText('Ana Silva').first().waitFor()

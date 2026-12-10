@@ -204,8 +204,11 @@ function DayList({ items, clientById, now, onSelect, onNew }: { items: Appointme
                 <span className="tabular text-[11px] text-ink-faint">{toLisbonTime(new Date(a.ends_at))}</span>
               </div>
               <div className="min-w-0 flex-1 py-0.5">
-                <p className="truncate text-[16px] font-semibold">{c?.full_name ?? 'Cliente'}</p>
-                <p className="truncate text-sm text-ink-soft">{a.service_name} · {a.duration_minutes} min{a.expected_price != null ? ` · ${formatEuro(a.expected_price)}` : ''}</p>
+                <div className="flex items-start justify-between gap-2">
+                  <p className="min-w-0 truncate text-[16px] font-semibold">{c?.full_name ?? 'Cliente'}</p>
+                  <Badge tone={running ? 'accent' : st.tone} className="shrink-0">{running ? 'A decorrer' : st.label}</Badge>
+                </div>
+                <p className="truncate text-sm text-ink-soft">{a.service_name}{a.expected_price != null ? ` · ${formatEuro(a.expected_price)}` : ''}</p>
                 {a.notes && <p className="mt-1 truncate text-xs text-ink-faint">{a.notes}</p>}
                 {(reminder === 'due' || reminder === 'sent' || confirmation === 'sent') && (
                   <p className="mt-1.5 flex flex-wrap gap-1.5">
@@ -215,7 +218,6 @@ function DayList({ items, clientById, now, onSelect, onNew }: { items: Appointme
                   </p>
                 )}
               </div>
-              <Badge tone={running ? 'accent' : st.tone} className="self-start">{running ? 'A decorrer' : st.label}</Badge>
             </button>
           </li>
         )

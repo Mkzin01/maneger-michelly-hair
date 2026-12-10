@@ -56,10 +56,10 @@ export default function ProductsPage() {
   return (
     <div>
       <PageHeader title="Produtos e stock" subtitle="Custos calculados automaticamente por ml, g ou unidade" actions={<Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>Novo produto</Button>} />
-      <div className="mb-5 grid grid-cols-3 gap-3">
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Stat label="Produtos ativos" value={products.filter((p) => p.active).length} />
         <Stat label="Alertas de stock" value={alerts.length} onClick={() => setFilter('alerta')} />
-        <Stat label="Valor em stock" value={formatEuro(stockValue)} hint="Ao custo de compra" />
+        <Stat label="Valor em stock" value={formatEuro(stockValue)} hint="Ao custo de compra" className="col-span-2 sm:col-span-1" />
       </div>
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
         <Input className="h-11" placeholder="Pesquisar produto, marca ou categoria" leading={<Search className="size-4" />} value={q} onChange={(e) => setQ(e.target.value)} aria-label="Pesquisar produtos" fieldClassName="flex-1" />
