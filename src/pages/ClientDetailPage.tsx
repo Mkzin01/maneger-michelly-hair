@@ -5,7 +5,7 @@ import {
   MessageCircleHeart, Pencil, Phone, Plus, Scissors, ShieldCheck, Trash2, UserX,
 } from 'lucide-react'
 import {
-  useAnonymizeClient, useAppointments, useArchiveClient, useClients, useConsents, useContacts, useDeleteClient,
+  useAnonymizeClient, useAppointments, useArchiveClient, useClients, useConsents, useContacts,
   usePayments, usePhotos, useReminders, useSignedUrls, useTreatmentProducts, useTreatments,
 } from '@/data/hooks'
 import { useMaintenanceRows } from '@/hooks/useMaintenance'
@@ -19,6 +19,7 @@ import { friendlyError } from '@/lib/supabase'
 import { Avatar, Badge, Card, CardHeader, EmptyState, KeyValue, PageLoader, Segmented } from '@/components/ui/misc'
 import { Button, ButtonLink, IconButton } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { DeleteClientDialog } from '@/components/DeleteClientDialog'
 import { ClientGallery } from '@/components/PhotoGallery'
 import { ReminderFormModal } from '@/components/forms/ReminderForm'
 import { useQuickActions } from '@/components/quickActionsContext'
@@ -35,6 +36,7 @@ export default function ClientDetailPage() {
   const setTab = (t: Tab) => setParams((p) => { p.set('tab', t); return p }, { replace: true })
   const navigate = useNavigate()
   const qa = useQuickActions()
+  const [deleting, setDeleting] = useState(false)
 
   const { data: clients = [], isLoading } = useClients()
   const { data: treatments = [] } = useTreatments()
@@ -97,8 +99,9 @@ export default function ClientDetailPage() {
               </div>
             </div>
           </div>
-          {!anonymized && (
-            <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
+            {!anonymized && (
+            <>
               {client.phone && (
                 <>
                   <IconButton label="Ligar" variant="secondary" onClick={() => (window.location.href = telLink(client.phone!))}><Phone className="size-4" /></IconButton>
@@ -109,8 +112,10 @@ export default function ClientDetailPage() {
               <Button size="md" variant="soft" icon={<MessageCircleHeart className="size-4" />} onClick={() => qa.openMessage({ clientId: client.id })}>Mensagem</Button>
               <Button size="md" variant="secondary" icon={<CalendarPlus className="size-4" />} onClick={() => qa.openAppointment({ defaults: { clientId: client.id } })}>Marcar</Button>
               <Button size="md" icon={<Scissors className="size-4" />} onClick={() => navigate(`/atendimentos/novo?cliente=${client.id}`)}>Atendimento</Button>
-            </div>
-          )}
+            </>
+            )}
+            <IconButton label="Eliminar cliente" variant="secondary" className="text-danger" onClick={() => setDeleting(true)}><Trash2 className="size-4" /></IconButton>
+          </div>
         </div>
         <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-line/60 pt-5 sm:grid-cols-4">
           <KeyValue label="Atendimentos">{data.done.length}</KeyValue>
@@ -144,6 +149,7 @@ export default function ClientDetailPage() {
         {tab === 'contactos' && <ContactsTab clientId={client.id} contacts={data.contacts} treatments={data.done} />}
         {tab === 'privacidade' && <PrivacyTab client={client} />}
       </div>
+      <DeleteClientDialog client={client} open={deleting} onClose={() => setDeleting(false)} />
     </div>
   )
 }
@@ -391,9 +397,7 @@ function PrivacyTab({ client }: { client: Client }) {
   const { data: consents = [] } = useConsents(client.id)
   const archive = useArchiveClient()
   const anonymize = useAnonymizeClient()
-  const del = useDeleteClient()
   const toast = useToast()
-  const navigate = useNavigate()
   const [confirm, setConfirm] = useState<'anon' | 'delete' | null>(null)
   const [exporting, setExporting] = useState(false)
 
@@ -435,7 +439,7 @@ function PrivacyTab({ client }: { client: Client }) {
           {!client.anonymized_at && (
             <Button variant="secondary" className="text-danger" icon={<UserX className="size-4" />} onClick={() => setConfirm('anon')}>Anonimizar dados pessoais</Button>
           )}
-          <Button variant="ghost" className="text-danger" icon={<Trash2 className="size-4" />} onClick={() => setConfirm('delete')}>Eliminar definitivamente</Button>
+          <Button variant="secondary" className="text-danger" icon={<Trash2 className="size-4" />} onClick={() => setConfirm('delete')}>Eliminar cliente</Button>
           <p className="text-xs leading-relaxed text-ink-faint">
             A anonimização remove nome, contactos, notas, fotografias e mensagens, mantendo os valores faturados para fins contabilísticos. A eliminação apaga tudo, exceto pagamentos (que ficam sem ligação à cliente).
           </p>
@@ -451,20 +455,7 @@ function PrivacyTab({ client }: { client: Client }) {
         loading={anonymize.isPending}
         onConfirm={async () => { await anonymize.mutateAsync({ id: client.id }).catch(() => null); setConfirm(null) }}
       />
-      <ConfirmDialog
-        open={confirm === 'delete'}
-        onClose={() => setConfirm(null)}
-        title="Eliminar cliente?"
-        description={`Todos os dados de ${client.full_name} (atendimentos, fotografias, contactos e marcações) serão apagados de forma irreversível.`}
-        confirmLabel="Eliminar definitivamente"
-        danger
-        loading={del.isPending}
-        onConfirm={async () => {
-          const ok = await del.mutateAsync({ id: client.id }).catch(() => null)
-          setConfirm(null)
-          if (ok !== null) navigate('/clientes', { replace: true })
-        }}
-      />
+      <DeleteClientDialog client={client} open={confirm === 'delete'} onClose={() => setConfirm(null)} />
     </div>
   )
 }

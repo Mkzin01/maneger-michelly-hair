@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { z } from 'zod'
 import { Modal } from '@/components/ui/Modal'
+import { Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { DeleteClientDialog } from '@/components/DeleteClientDialog'
 import { Input, Switch, Textarea } from '@/components/ui/Form'
 import { useSaveClient } from '@/data/hooks'
 import { normalizePhone } from '@/lib/phone'
@@ -48,6 +50,7 @@ export function ClientFormModal({
   const [values, setValues] = useState<FormValues>(empty())
   const [errors, setErrors] = useState<Record<string, string>>({})
   const save = useSaveClient()
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
     if (!open) return
@@ -137,7 +140,15 @@ export function ClientFormModal({
             description="Lembretes de manutenção e convites por WhatsApp/SMS."
           />
         </div>
+        {client && (
+          <div className="border-t border-line/60 pt-4 sm:col-span-2">
+            <Button variant="ghost" className="w-full text-danger sm:w-auto" icon={<Trash2 className="size-4" />} onClick={() => setDeleting(true)}>
+              Eliminar cliente
+            </Button>
+          </div>
+        )}
       </form>
+      {client && <DeleteClientDialog client={client} open={deleting} onClose={() => setDeleting(false)} onDeleted={onClose} />}
     </Modal>
   )
 }

@@ -483,6 +483,33 @@ await step('RLS: outra conta não acede a dados nem fotografias', async () => {
   assert((upd ?? []).length === 0, 'intrusa alterou cliente')
 })
 
+await step('Eliminar cliente a partir da ficha e da edição', async () => {
+  for (const via of ['ficha', 'edicao']) {
+    const c = await seedClient(`Teste Eliminar ${via}`, null)
+    const { error } = await api.from('appointments').insert({ client_id: c.id, service_name: 'Corte', starts_at: new Date(Date.now() + 3 * 86400000).toISOString(), ends_at: new Date(Date.now() + 3 * 86400000 + 45 * 60000).toISOString(), duration_minutes: 45 })
+    if (error) throw error
+    await page.goto(`${APP}/clientes/${c.id}`)
+    await page.getByRole('heading', { name: c.full_name }).waitFor()
+    if (via === 'ficha') {
+      await page.getByRole('button', { name: 'Eliminar cliente' }).click()
+    } else {
+      await page.getByRole('button', { name: 'Editar ficha' }).click()
+      await page.getByRole('dialog').getByRole('button', { name: 'Eliminar cliente' }).click()
+    }
+    const dlg = page.getByRole('dialog', { name: `Eliminar ${c.full_name}?` })
+    await dlg.waitFor()
+    if (via === 'ficha') await shot('13-eliminar-cliente')
+    await dlg.getByRole('button', { name: 'Eliminar cliente' }).click()
+    await page.waitForURL(/\/clientes$/)
+    await page.getByText('Cliente e respetivos dados eliminados.').first().waitFor()
+    const { data } = await api.from('clients').select('id').eq('id', c.id)
+    assert(data.length === 0, `cliente não foi eliminada (${via})`)
+    const { data: ap } = await api.from('appointments').select('id').eq('client_id', c.id)
+    assert(ap.length === 0, 'marcações da cliente não foram eliminadas')
+    assert(!(await page.getByText(c.full_name, { exact: true }).count()), 'cliente ainda aparece na lista')
+  }
+})
+
 await step('Marcação futura: propor confirmação por WhatsApp e registar envio', async () => {
   const tomorrow = new Date(Date.parse(`${today}T12:00:00Z`) + 86400000).toISOString().slice(0, 10)
   await page.goto(`${APP}/agenda?dia=${tomorrow}`)

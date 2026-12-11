@@ -253,12 +253,16 @@ export function useAnonymizeClient() {
 }
 
 export function useDeleteClient() {
+  const qc = useQueryClient()
   return useMutate(
     async ({ id }: { id: string }) => {
       const { data: photos, error } = await db().from('client_photos').select('storage_path').eq('client_id', id)
       if (error) throw error
       await removePhotoFiles((photos ?? []).map((p) => p.storage_path))
-      return must(db().from('clients').delete().eq('id', id))
+      await must(db().from('clients').delete().eq('id', id))
+      // Tira-a já da lista, sem esperar pela nova leitura.
+      qc.setQueryData<Client[]>(keys.clients, (old) => old?.filter((c) => c.id !== id))
+      return true
     },
     [keys.clients, keys.photos, keys.contacts, keys.reminders, keys.appointments, keys.treatments, keys.payments],
     'Cliente e respetivos dados eliminados.',
