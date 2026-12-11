@@ -1,6 +1,6 @@
 import { useEffect, useRef, type MouseEvent } from 'react'
-import { BellRing, CheckCheck } from 'lucide-react'
-import { confirmationState, dayHourRange, lisbonMinutes, reminderState } from '@/domain/agenda'
+import { BellRing, CheckCheck, Plus } from 'lucide-react'
+import { confirmationState, dayHourRange, formatDuration, freeSlots, lisbonMinutes, minutesToTime, reminderState } from '@/domain/agenda'
 import { APPOINTMENT_STATUS, type AppointmentStatus } from '@/domain/constants'
 import { todayISO, toLisbonTime } from '@/lib/dates'
 import { cn } from '@/lib/cn'
@@ -37,6 +37,7 @@ export function DayTimeline({
   hourHeight = 72,
   showMessages = true,
   scrollToNow = false,
+  showFree = true,
   className,
 }: {
   day: string
@@ -48,6 +49,8 @@ export function DayTimeline({
   hourHeight?: number
   showMessages?: boolean
   scrollToNow?: boolean
+  /** Mostra os períodos livres (toque para marcar nesse horário). */
+  showFree?: boolean
   className?: string
 }) {
   const { start, end } = dayHourRange(items)
@@ -70,7 +73,7 @@ export function DayTimeline({
   }, [scrollToNow, isToday])
 
   const onGridClick = (e: MouseEvent<HTMLDivElement>) => {
-    if (!onEmptySlot || (e.target as HTMLElement).closest('[data-appointment]')) return
+    if (!onEmptySlot || (e.target as HTMLElement).closest('[data-appointment], [data-free]')) return
     const rect = e.currentTarget.getBoundingClientRect()
     const minutes = start * 60 + ((e.clientY - rect.top) / hourHeight) * 60
     const snapped = Math.max(start * 60, Math.min(end * 60 - 15, Math.floor(minutes / 15) * 15))
@@ -98,6 +101,28 @@ export function DayTimeline({
       ))}
 
       <div className="absolute inset-y-0 right-1 left-14 pl-2">
+        {showFree && onEmptySlot && freeSlots(items, day, now).map((f) => {
+          const height = ((f.end - f.start) / 60) * hourHeight - 3
+          return (
+            <button
+              key={f.start}
+              type="button"
+              data-free
+              onClick={() => onEmptySlot(minutesToTime(f.start))}
+              className={cn(
+                'absolute inset-x-0 flex items-start gap-1.5 overflow-hidden rounded-xl border border-dashed border-success/40 bg-success-soft/35 px-3 text-left text-success transition-colors hover:bg-success-soft/70 active:bg-success-soft',
+                height < 40 ? 'items-center py-0.5' : 'py-2',
+              )}
+              style={{ top: top(f.start) + 1.5, height }}
+              aria-label={`Livre das ${minutesToTime(f.start)} às ${minutesToTime(f.end)}. Marcar.`}
+            >
+              <Plus className="mt-px size-3.5 shrink-0" />
+              <span className="truncate text-[12px] font-semibold">
+                Livre · {minutesToTime(f.start)}–{minutesToTime(f.end)} <span className="font-normal opacity-80">({formatDuration(f.end - f.start)})</span>
+              </span>
+            </button>
+          )
+        })}
         {items.map((a) => {
           const s = new Date(a.starts_at)
           const startMin = lisbonMinutes(s)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { confirmationState, currentAndNext, dayHourRange, findConflict, formatCountdown, lisbonMinutes, monthGrid, reminderState, weekDays, type AppointmentLike } from './agenda'
+import { confirmationState, currentAndNext, dayHourRange, findConflict, formatCountdown, lisbonMinutes, monthGrid, reminderState, weekDays, type AppointmentLike, formatDuration, freeSlots, minutesToTime } from './agenda'
 import { lisbonToDate } from '@/lib/dates'
 
 describe('agenda', () => {
@@ -61,7 +61,7 @@ describe('dia na agenda e mensagens da marcação', () => {
   })
 
   it('grelha do dia usa o horário do salão e alarga com marcações fora de horas', () => {
-    expect(dayHourRange([])).toEqual({ start: 8, end: 20 })
+    expect(dayHourRange([])).toEqual({ start: 9, end: 19 })
     expect(dayHourRange([at('2026-12-10T07:30:00Z'), at('2026-12-10T20:15:00Z')])).toEqual({ start: 7, end: 22 })
     expect(lisbonMinutes(new Date('2026-07-10T09:30:00Z'))).toBe(10 * 60 + 30) // verão: UTC+1
   })
@@ -71,5 +71,29 @@ describe('dia na agenda e mensagens da marcação', () => {
     expect(formatCountdown(25)).toBe('em 25 min')
     expect(formatCountdown(70)).toBe('em 1 h 10 min')
     expect(formatCountdown(120)).toBe('em 2 h')
+  })
+})
+
+describe('períodos livres do dia', () => {
+  // 18/12/2026 — Lisboa em UTC+0 no inverno
+  const ap = (start: string, end: string, status = 'scheduled') => ({ starts_at: `2026-12-18T${start}:00Z`, ends_at: `2026-12-18T${end}:00Z`, status })
+  const before = new Date('2026-12-10T12:00:00Z')
+
+  it('entre as marcações, dentro do horário do salão', () => {
+    const slots = freeSlots([ap('10:00', '11:30'), ap('14:00', '15:00'), ap('15:00', '15:45', 'cancelled')], '2026-12-18', before)
+    expect(slots.map((s) => `${minutesToTime(s.start)}-${minutesToTime(s.end)}`)).toEqual(['09:00-10:00', '11:30-14:00', '15:00-19:00'])
+  })
+
+  it('ignora intervalos curtos, hoje começa na hora atual e dias passados não têm livres', () => {
+    expect(freeSlots([ap('09:20', '18:50')], '2026-12-18', before)).toEqual([])
+    const now = new Date('2026-12-18T13:05:00Z')
+    expect(freeSlots([ap('14:00', '15:00')], '2026-12-18', now).map((s) => minutesToTime(s.start))).toEqual(['13:15', '15:00'])
+    expect(freeSlots([], '2026-12-17', now)).toEqual([])
+  })
+
+  it('formata durações', () => {
+    expect(formatDuration(45)).toBe('45 min')
+    expect(formatDuration(60)).toBe('1 h')
+    expect(formatDuration(210)).toBe('3 h 30')
   })
 })

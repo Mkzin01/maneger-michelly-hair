@@ -64,8 +64,11 @@ export function lisbonMinutes(date: Date): number {
   return h * 60 + m
 }
 
+/** Horário habitual do salão (para a grelha do dia e para calcular os períodos livres). */
+export const SALON_HOURS = { open: 9, close: 19 }
+
 /** Horas a mostrar na grelha do dia: o horário normal do salão, alargado se houver marcações fora dele. */
-export function dayHourRange(items: SlotLike[], openHour = 8, closeHour = 20): { start: number; end: number } {
+export function dayHourRange(items: SlotLike[], openHour = SALON_HOURS.open, closeHour = SALON_HOURS.close): { start: number; end: number } {
   let start = openHour
   let end = closeHour
   for (const a of items) {
@@ -116,4 +119,60 @@ export function formatCountdown(minutes: number): string {
   const h = Math.floor(m / 60)
   const r = m % 60
   return r ? `em ${h} h ${r} min` : `em ${h} h`
+}
+
+/** "45 min", "1 h", "1 h 30" */
+export function formatDuration(minutes: number): string {
+  const m = Math.max(0, Math.round(minutes))
+  if (m < 60) return `${m} min`
+  const h = Math.floor(m / 60)
+  const r = m % 60
+  return r ? `${h} h ${String(r).padStart(2, '0')}` : `${h} h`
+}
+
+export interface FreeSlot {
+  /** minutos desde a meia-noite (hora de Lisboa) */
+  start: number
+  end: number
+}
+
+/**
+ * Períodos livres de um dia dentro do horário do salão (marcações canceladas e faltas
+ * não ocupam o horário). Hoje, só a partir da hora atual; dias passados não têm períodos livres.
+ */
+export function freeSlots(
+  items: (SlotLike & { status: string })[],
+  day: string,
+  now: Date,
+  { open = SALON_HOURS.open, close = SALON_HOURS.close, minMinutes = 30 } = {},
+): FreeSlot[] {
+  const today = toLisbonDate(now)
+  if (day < today) return []
+  let cursor = open * 60
+  if (day === today) cursor = Math.max(cursor, Math.ceil(lisbonMinutes(now) / 15) * 15)
+  const busy = items
+    .filter((a) => a.status !== 'cancelled' && a.status !== 'no_show')
+    .map((a) => {
+      const s = new Date(a.starts_at)
+      const e = new Date(a.ends_at)
+      const startDay = toLisbonDate(s)
+      return {
+        start: startDay < day ? 0 : lisbonMinutes(s),
+        end: toLisbonDate(e) > day ? 24 * 60 : lisbonMinutes(e),
+      }
+    })
+    .sort((x, y) => x.start - y.start)
+  const out: FreeSlot[] = []
+  for (const b of busy) {
+    const end = Math.min(b.start, close * 60)
+    if (end - cursor >= minMinutes) out.push({ start: cursor, end })
+    cursor = Math.max(cursor, b.end)
+  }
+  if (close * 60 - cursor >= minMinutes) out.push({ start: cursor, end: close * 60 })
+  return out
+}
+
+/** 570 → "09:30" */
+export function minutesToTime(minutes: number): string {
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
 }

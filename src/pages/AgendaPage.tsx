@@ -1,17 +1,16 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { BellRing, CalendarPlus, CheckCheck, ChevronLeft, ChevronRight, MonitorSmartphone } from 'lucide-react'
+import { CalendarPlus, ChevronLeft, ChevronRight, MonitorSmartphone } from 'lucide-react'
 import { useAppointments, useClients } from '@/data/hooks'
-import { confirmationState, lisbonMinutes, monthGrid, reminderState, weekDays } from '@/domain/agenda'
-import { APPOINTMENT_STATUS, type AppointmentStatus } from '@/domain/constants'
+import { monthGrid, weekDays } from '@/domain/agenda'
 import { addDays, addMonths, formatDateLong, formatDateMedium, formatMonth, formatWeekdayShort, startOfMonth, toLisbonDate, toLisbonTime, todayISO } from '@/lib/dates'
-import { formatEuro } from '@/lib/format'
 import type { Appointment } from '@/lib/types'
-import { Badge, Card, EmptyState, PageHeader, PageLoader, Segmented } from '@/components/ui/misc'
+import { Card, PageHeader, PageLoader, Segmented } from '@/components/ui/misc'
 import { Button, IconButton } from '@/components/ui/Button'
 import { useQuickActions } from '@/components/quickActionsContext'
 import { DayTimeline } from '@/components/agenda/DayTimeline'
 import { AppointmentSheet } from '@/components/agenda/AppointmentSheet'
+import { DayAgenda } from '@/components/agenda/DayAgenda'
 import { useNow } from '@/hooks/useNow'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/lib/cn'
@@ -91,26 +90,18 @@ export default function AgendaPage() {
       </div>
 
       {view === 'dia' && (
-        <>
-          {/* Telemóvel: lista */}
-          {!wide && (
-            <DayList items={byDay.get(day) ?? []} clientById={clientById} now={now} onSelect={setSelected} onNew={() => qa.openAppointment({ defaults: { date: day } })} />
-          )}
-          {/* iPad e computador: grelha de horas */}
-          {wide && (
-          <Card className="px-3 pt-4 pb-2">
-            <DayTimeline
-              day={day}
-              items={byDay.get(day) ?? []}
-              now={now}
-              clientName={(id) => clientById.get(id)?.full_name ?? 'Cliente'}
-              onSelect={setSelected}
-              onEmptySlot={(time) => qa.openAppointment({ defaults: { date: day, time } })}
-            />
-            <p className="px-2 pt-2 text-right text-[12px] text-ink-faint">Toque num horário livre para criar uma marcação.</p>
-          </Card>
-          )}
-        </>
+        <Card className="px-2 pt-4 pb-2 sm:px-3">
+          <DayTimeline
+            day={day}
+            items={byDay.get(day) ?? []}
+            now={now}
+            hourHeight={wide ? 72 : 64}
+            clientName={(id) => clientById.get(id)?.full_name ?? 'Cliente'}
+            onSelect={setSelected}
+            onEmptySlot={(time) => qa.openAppointment({ defaults: { date: day, time } })}
+          />
+          <p className="px-2 pt-2 text-right text-[12px] text-ink-faint">Toque num horário livre para criar uma marcação.</p>
+        </Card>
       )}
 
       {view === 'semana' && (
@@ -157,16 +148,29 @@ export default function AgendaPage() {
               return (
                 <button
                   key={d}
-                  onClick={() => { setDay(d); setView('dia') }}
-                  className={cn('flex aspect-square flex-col items-center justify-start rounded-2xl p-1 pt-2 text-sm transition-colors hover:bg-sand sm:aspect-auto sm:min-h-24 sm:items-start sm:p-2', !inMonth && 'opacity-35', d === today && 'bg-rose-50')}
+                  onClick={() => {
+                    setDay(d)
+                    // No telemóvel o resumo do dia fica abaixo do calendário: trazê-lo à vista.
+                    if (!window.matchMedia('(min-width: 1024px)').matches) {
+                      requestAnimationFrame(() => document.getElementById('agenda-do-dia')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+                    }
+                  }}
+                  aria-pressed={d === day}
+                  aria-label={`${formatDateLong(d)}${items.length ? `, ${items.length} marcaç${items.length === 1 ? 'ão' : 'ões'}` : ''}`}
+                  className={cn(
+                    'flex aspect-square flex-col items-center justify-start rounded-2xl p-1 pt-2 text-sm transition-colors hover:bg-sand sm:aspect-auto sm:min-h-24 sm:items-start sm:p-2',
+                    !inMonth && 'opacity-35',
+                    d === today && 'bg-rose-50',
+                    d === day && 'bg-ink text-ivory hover:bg-ink/90',
+                  )}
                 >
-                  <span className={cn('tabular font-medium', d === today && 'text-rose-700')}>{Number(d.slice(8))}</span>
+                  <span className={cn('tabular font-medium', d === today && d !== day && 'text-rose-700')}>{Number(d.slice(8))}</span>
                   {items.length > 0 && (
                     <>
-                      <span className="mt-1 flex gap-0.5 sm:hidden">{items.slice(0, 3).map((a) => <span key={a.id} className={cn('size-1.5 rounded-full', statusBar[a.status])} />)}</span>
+                      <span className="mt-1 flex gap-0.5 sm:hidden">{items.slice(0, 3).map((a) => <span key={a.id} className={cn('size-1.5 rounded-full', statusBar[a.status], d === day && 'ring-1 ring-ivory')} />)}</span>
                       <span className="mt-1 hidden w-full space-y-0.5 sm:block">
                         {items.slice(0, 3).map((a) => (
-                          <span key={a.id} className="block truncate rounded-md bg-sand px-1.5 py-0.5 text-left text-[11px]">{toLisbonTime(new Date(a.starts_at))} {clientById.get(a.client_id)?.full_name.split(' ')[0]}</span>
+                          <span key={a.id} className={cn('block truncate rounded-md bg-sand px-1.5 py-0.5 text-left text-[11px]', d === day && 'bg-ivory/15')}>{toLisbonTime(new Date(a.starts_at))} {clientById.get(a.client_id)?.full_name.split(' ')[0]}</span>
                         ))}
                         {items.length > 3 && <span className="block text-[11px] text-ink-faint">+{items.length - 3}</span>}
                       </span>
@@ -178,50 +182,19 @@ export default function AgendaPage() {
           </div>
         </Card>
       )}
+      {view === 'mes' && (
+        <DayAgenda
+          day={day}
+          items={byDay.get(day) ?? []}
+          now={now}
+          clientName={(id) => clientById.get(id)?.full_name ?? 'Cliente'}
+          onSelect={setSelected}
+          onNew={(time) => qa.openAppointment({ defaults: { date: day >= today ? day : today, time } })}
+          onOpenDay={() => setView('dia')}
+        />
+      )}
 
       <AppointmentSheet appointment={selected ? appointments.find((a) => a.id === selected.id) ?? selected : null} onClose={() => setSelected(null)} clientById={clientById} now={now} />
     </div>
-  )
-}
-
-function DayList({ items, clientById, now, onSelect, onNew }: { items: Appointment[]; clientById: Map<string, { full_name: string; phone: string | null }>; now: Date; onSelect: (a: Appointment) => void; onNew: () => void }) {
-  if (items.length === 0)
-    return <Card><EmptyState icon={<CalendarPlus className="size-6" />} title="Sem marcações" description="Dia livre na agenda." action={<Button onClick={onNew}>Nova marcação</Button>} /></Card>
-  return (
-    <ul className="space-y-3">
-      {items.map((a) => {
-        const st = APPOINTMENT_STATUS[a.status as AppointmentStatus]
-        const c = clientById.get(a.client_id)
-        const startMin = lisbonMinutes(new Date(a.starts_at))
-        const running = toLisbonDate(new Date(a.starts_at)) === todayISO(now) && a.status !== 'cancelled' && a.status !== 'no_show' && startMin <= lisbonMinutes(now) && lisbonMinutes(now) < startMin + a.duration_minutes
-        const reminder = reminderState(a, now)
-        const confirmation = confirmationState(a, now)
-        return (
-          <li key={a.id}>
-            <button onClick={() => onSelect(a)} className={cn('flex w-full items-stretch gap-4 rounded-3xl border border-line/70 bg-white p-4 text-left shadow-soft transition-all hover:-translate-y-0.5 active:scale-[0.99]', a.status === 'cancelled' && 'opacity-60', running && 'ring-2 ring-rose-300')}>
-              <div className="flex w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-sand">
-                <span className="tabular text-lg font-semibold">{toLisbonTime(new Date(a.starts_at))}</span>
-                <span className="tabular text-[11px] text-ink-faint">{toLisbonTime(new Date(a.ends_at))}</span>
-              </div>
-              <div className="min-w-0 flex-1 py-0.5">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="min-w-0 truncate text-[16px] font-semibold">{c?.full_name ?? 'Cliente'}</p>
-                  <Badge tone={running ? 'accent' : st.tone} className="shrink-0">{running ? 'A decorrer' : st.label}</Badge>
-                </div>
-                <p className="truncate text-sm text-ink-soft">{a.service_name}{a.expected_price != null ? ` · ${formatEuro(a.expected_price)}` : ''}</p>
-                {a.notes && <p className="mt-1 truncate text-xs text-ink-faint">{a.notes}</p>}
-                {(reminder === 'due' || reminder === 'sent' || confirmation === 'sent') && (
-                  <p className="mt-1.5 flex flex-wrap gap-1.5">
-                    {reminder === 'due' && <span className="inline-flex items-center gap-1 rounded-full bg-warning px-2 py-0.5 text-[11px] font-semibold text-white"><BellRing className="size-3" /> Enviar lembrete</span>}
-                    {reminder === 'sent' ? <span className="inline-flex items-center gap-1 text-[12px] text-success"><CheckCheck className="size-3.5" /> Lembrete enviado</span>
-                      : confirmation === 'sent' ? <span className="inline-flex items-center gap-1 text-[12px] text-success"><CheckCheck className="size-3.5" /> Confirmação enviada</span> : null}
-                  </p>
-                )}
-              </div>
-            </button>
-          </li>
-        )
-      })}
-    </ul>
   )
 }

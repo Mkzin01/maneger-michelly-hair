@@ -196,7 +196,7 @@ await step('Agenda: criar marcação e impedir conflito de horário', async () =
   await dlg.getByLabel('Hora').fill('09:00')
   await dlg.getByRole('button', { name: 'Marcar' }).click()
   await page.getByText('Marcação criada.').waitFor()
-  await page.getByText('Retoque de raiz · 35,00 €').waitFor()
+  await page.getByText('Retoque de raiz · 90 min').waitFor()
 
   await page.getByRole('button', { name: 'Nova marcação' }).first().click()
   dlg = page.getByRole('dialog')
@@ -214,7 +214,7 @@ await step('Agenda: criar marcação e impedir conflito de horário', async () =
 })
 
 await step('Agenda: confirmar presença', async () => {
-  await page.getByText('Retoque de raiz · 35,00 €').click()
+  await page.getByText('Retoque de raiz · 90 min').click()
   await page.getByRole('button', { name: 'Confirmar presença' }).click()
   await page.getByText('Presença confirmada.').waitFor()
   const { data } = await api.from('appointments').select('status').eq('id', appointmentId).single()
@@ -222,7 +222,7 @@ await step('Agenda: confirmar presença', async () => {
 })
 
 await step('Concluir marcação → atendimento com produto, pagamento e stock', async () => {
-  await page.getByText('Retoque de raiz · 35,00 €').click()
+  await page.getByText('Retoque de raiz · 90 min').click()
   await page.getByRole('button', { name: 'Concluir e registar atendimento' }).click()
   await page.waitForURL(/atendimentos\/novo\?marcacao=/)
   await page.getByText('Ana Silva').first().waitFor()
@@ -534,6 +534,28 @@ await step('Marcação futura: propor confirmação por WhatsApp e registar envi
   await page.getByText('Confirmação registada como enviada.').waitFor()
   const { data } = await api.from('appointments').select('confirmation_sent_at, reminder_sent_at').eq('service_name', 'Hidratação').single()
   assert(data.confirmation_sent_at && !data.reminder_sent_at, 'confirmação não registada')
+})
+
+await step('Agenda mensal: tocar num dia mostra marcações, duração e horários livres', async () => {
+  const tomorrow = new Date(Date.parse(`${today}T12:00:00Z`) + 86400000).toISOString().slice(0, 10)
+  await page.goto(`${APP}/agenda?vista=mes&dia=${today}`)
+  await page.getByRole('button', { name: new RegExp(`${Number(tomorrow.slice(8))} de .*1 marcação`) }).click()
+  const panel = page.getByRole('region', { name: /^Agenda de / }).or(page.locator('[aria-label^="Agenda de "]')).first()
+  await panel.getByText('Hidratação · 1 h').waitFor()
+  await panel.getByText('11:00', { exact: true }).first().waitFor()
+  await panel.getByText(/Livre/).first().waitFor()
+  await shot('12b-agenda-mes-dia')
+  await panel.getByRole('button', { name: /Livre até às 11:00/ }).click()
+  const dlg = page.getByRole('dialog', { name: 'Nova marcação' })
+  await dlg.waitFor()
+  assert((await dlg.getByLabel('Hora').inputValue()) === '09:00', 'hora livre não pré-preenchida')
+  assert((await dlg.getByLabel('Data').inputValue()) === tomorrow, 'dia não pré-preenchido')
+  await dlg.getByRole('button', { name: 'Cancelar' }).click()
+  // Vista do dia: grelha de horas com os períodos livres
+  await panel.getByRole('button', { name: 'Ver dia' }).click()
+  await page.getByRole('grid', { name: 'Grelha do dia' }).waitFor()
+  await page.getByRole('button', { name: /Livre das 12:00 às 19:00/ }).waitFor()
+  await shot('12c-agenda-dia-grelha')
 })
 
 await step('Modo salão no iPad (horizontal e vertical)', async () => {
