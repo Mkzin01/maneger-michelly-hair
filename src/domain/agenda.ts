@@ -65,7 +65,7 @@ export function lisbonMinutes(date: Date): number {
 }
 
 /** Horário habitual do salão (para a grelha do dia e para calcular os períodos livres). */
-export const SALON_HOURS = { open: 9, close: 19 }
+export const SALON_HOURS = { open: 8, close: 19 }
 
 /** Horas a mostrar na grelha do dia: o horário normal do salão, alargado se houver marcações fora dele. */
 export function dayHourRange(items: SlotLike[], openHour = SALON_HOURS.open, closeHour = SALON_HOURS.close): { start: number; end: number } {

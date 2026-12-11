@@ -548,7 +548,7 @@ await step('Agenda mensal: tocar num dia mostra marcações, duração e horári
   await panel.getByRole('button', { name: /Livre até às 11:00/ }).click()
   const dlg = page.getByRole('dialog', { name: 'Nova marcação' })
   await dlg.waitFor()
-  assert((await dlg.getByLabel('Hora').inputValue()) === '09:00', 'hora livre não pré-preenchida')
+  assert((await dlg.getByLabel('Hora').inputValue()) === '08:00', 'hora livre não pré-preenchida')
   assert((await dlg.getByLabel('Data').inputValue()) === tomorrow, 'dia não pré-preenchido')
   await dlg.getByRole('button', { name: 'Cancelar' }).click()
   // Vista do dia: grelha de horas com os períodos livres
