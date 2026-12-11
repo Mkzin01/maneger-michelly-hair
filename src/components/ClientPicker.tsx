@@ -60,7 +60,7 @@ export function ClientPicker({
   return (
     <Field label={label} required error={error}>
       <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-ink-faint" />
+        <Search className="pointer-events-none absolute top-6 left-4 size-4 -translate-y-1/2 text-ink-faint" />
         <input
           ref={inputRef}
           value={query}
@@ -75,7 +75,7 @@ export function ClientPicker({
           aria-label={label}
         />
         {open && (
-          <div className="absolute inset-x-0 top-full z-30 mt-1.5 max-h-72 overflow-y-auto rounded-2xl border border-line bg-white p-1.5 shadow-lift" role="listbox">
+          <div className="z-30 mt-1.5 max-h-72 overflow-y-auto rounded-2xl border border-line bg-white p-1.5 shadow-lift max-md:max-h-[min(18rem,45dvh)] max-md:shadow-soft md:absolute md:inset-x-0 md:top-full" role="listbox">
             {results.map((c) => (
               <button
                 key={c.id}
