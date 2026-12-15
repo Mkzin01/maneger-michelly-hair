@@ -54,6 +54,7 @@ export default function TreatmentFormPage() {
   const [method, setMethod] = useState<PaymentMethod>('mbway')
   const [paidAmount, setPaidAmount] = useState('')
   const [paidTouched, setPaidTouched] = useState(false)
+  const paidTouchedRef = useRef(false)
   const [status, setStatus] = useState<'completed' | 'cancelled' | 'no_show'>('completed')
   const [beforeFiles, setBeforeFiles] = useState<File[]>([])
   const [afterFiles, setAfterFiles] = useState<File[]>([])
@@ -105,6 +106,7 @@ export default function TreatmentFormPage() {
     if (pay) {
       setMethod(pay.method as PaymentMethod)
       setPaidAmount(String(pay.amount).replace('.', ','))
+      paidTouchedRef.current = true
       setPaidTouched(true)
     }
   }, [existing.data, payments])
@@ -115,8 +117,10 @@ export default function TreatmentFormPage() {
   const discountN = parseDecimal(discount) ?? 0
   const total = round2(Math.max(priceN - discountN, 0))
 
+  // O valor recebido acompanha o total até ser alterado à mão ou vir de um pagamento já registado.
+  // (Lê o ref: no mesmo ciclo em que a edição carrega o pagamento, o estado ainda não mudou.)
   useEffect(() => {
-    if (!paidTouched) setPaidAmount(total ? String(total).replace('.', ',') : '')
+    if (!paidTouchedRef.current) setPaidAmount(total ? String(total).replace('.', ',') : '')
   }, [total, paidTouched])
 
   const lineInfo = (l: ProductLine) => {
@@ -147,7 +151,10 @@ export default function TreatmentFormPage() {
     if (parseDecimal(price) === null || priceN < 0) errs.price = 'Indique o valor cobrado.'
     if (discountN < 0 || discountN > priceN) errs.discount = 'O desconto não pode ser superior ao valor.'
     if (nextDate && nextDate <= date) errs.next = 'A próxima manutenção tem de ser depois do atendimento.'
+    // A quantidade é opcional: linhas sem quantidade (ou vazias) não são guardadas nem descontam stock.
+    const blank = (l: ProductLine) => !l.quantity.trim()
     lines.forEach((l) => {
+      if (blank(l)) return
       if (!l.product_id && !l.id) errs[`line-${l.key}`] = 'Escolha o produto.'
       else if (!(parseDecimal(l.quantity)! > 0)) errs[`line-${l.key}`] = 'Quantidade inválida.'
     })
@@ -173,7 +180,7 @@ export default function TreatmentFormPage() {
       color_formula: formula.trim() || null,
       technical_notes: notes.trim() || null,
       next_maintenance_on: nextDate || null,
-      products: lines.map((l) => {
+      products: lines.filter((l) => !blank(l)).map((l) => {
         const info = lineInfo(l)
         return { id: l.id, product_id: l.product_id || null, product_name: info.p?.name ?? l.snapshotName, unit: info.unit, quantity: info.qty, unit_cost: info.cost }
       }),
@@ -224,7 +231,7 @@ export default function TreatmentFormPage() {
           <div className="mb-3 flex items-center justify-between">
             <div>
               <p className="text-[15px] font-semibold">Produtos utilizados</p>
-              <p className="text-[13px] text-ink-faint">O stock é atualizado automaticamente.</p>
+              <p className="text-[13px] text-ink-faint">Opcional. Só os produtos com quantidade descontam stock.</p>
             </div>
             <Button size="sm" variant="secondary" icon={<Plus className="size-4" />} onClick={() => setLines((ls) => [...ls, { key: crypto.randomUUID(), product_id: '', quantity: '' }])}>Produto</Button>
           </div>
@@ -247,7 +254,7 @@ export default function TreatmentFormPage() {
                       </Select>
                       </div>
                       <div className="min-w-0 flex-1 sm:w-32 sm:flex-none">
-                        <Input aria-label="Quantidade" inputMode="decimal" suffix={UNIT_LABEL[info.unit]} value={l.quantity} onChange={(e) => updateLine(l.key, { quantity: e.target.value })} placeholder="0" />
+                        <Input aria-label="Quantidade" inputMode="decimal" suffix={UNIT_LABEL[info.unit]} value={l.quantity} onChange={(e) => updateLine(l.key, { quantity: e.target.value })} placeholder="Opcional" />
                       </div>
                       <IconButton label="Remover produto" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} className="text-danger"><Trash2 className="size-[18px]" /></IconButton>
                     </div>
@@ -255,6 +262,7 @@ export default function TreatmentFormPage() {
                       <span className="text-ink-faint">{info.cost ? `${formatEuro(info.cost)} / ${UNIT_LABEL[info.unit]}` : ''}{l.id ? ' · preço histórico' : ''}</span>
                       <span className="tabular font-medium">{formatEuro(info.total)}</span>
                     </div>
+                    {l.product_id && !l.quantity.trim() && <p className="px-1 text-[13px] text-ink-faint">Sem quantidade: este produto não é registado nem desconta stock.</p>}
                     {errors[`line-${l.key}`] && <p className="px-1 text-[13px] text-danger">{errors[`line-${l.key}`]}</p>}
                     {lowAfter && <p className="px-1 text-[13px] text-warning">Atenção: o stock registado ficará negativo — reveja o inventário.</p>}
                   </li>
@@ -289,7 +297,7 @@ export default function TreatmentFormPage() {
           {paid && status === 'completed' && (
             <>
               <ChipGroup label="Método" value={method} onChange={setMethod} options={(Object.keys(PAYMENT_METHOD) as PaymentMethod[]).map((m) => ({ value: m, label: PAYMENT_METHOD[m] }))} />
-              <Input label="Valor recebido" inputMode="decimal" suffix="€" value={paidAmount} onChange={(e) => { setPaidAmount(e.target.value); setPaidTouched(true) }} error={errors.paid} fieldClassName="max-w-xs" />
+              <Input label="Valor recebido" inputMode="decimal" suffix="€" value={paidAmount} onChange={(e) => { setPaidAmount(e.target.value); paidTouchedRef.current = true; setPaidTouched(true) }} error={errors.paid} fieldClassName="max-w-xs" />
             </>
           )}
         </Card>

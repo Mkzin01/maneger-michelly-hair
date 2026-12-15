@@ -257,6 +257,19 @@ await step('Editar atendimento ajusta stock', async () => {
   assert(Number(p.quantity_available) === 140, `stock esperado 140, obteve ${p.quantity_available}`)
 })
 
+await step('Produto sem quantidade não é obrigatório', async () => {
+  await page.getByRole('button', { name: 'Editar atendimento' }).click()
+  await page.getByRole('button', { name: 'Produto', exact: true }).click()
+  await page.getByLabel('Produto', { exact: true }).last().selectOption({ label: 'Tinta 7.1 · Marca X (140 ml)' })
+  await page.getByText('Sem quantidade: este produto não é registado nem desconta stock.').waitFor()
+  await page.getByRole('button', { name: 'Guardar alterações' }).click()
+  await page.waitForURL(/tab=historico/)
+  const { data: p } = await api.from('products').select('quantity_available').single()
+  assert(Number(p.quantity_available) === 140, `stock esperado 140, obteve ${p.quantity_available}`)
+  const { count } = await api.from('treatment_products').select('id', { count: 'exact', head: true })
+  assert(count === 1, `esperava 1 produto registado, obteve ${count}`)
+})
+
 // Dados históricos para a inteligência de manutenção (como a Michelly, via API autenticada).
 const seedClient = async (name, phone, marketing = true) => {
   const { data, error } = await api.from('clients').insert({ full_name: name, phone, marketing_consent: marketing, photo_consent: false }).select().single()
