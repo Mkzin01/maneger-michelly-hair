@@ -11,7 +11,7 @@ describe('mensagens personalizadas', () => {
     })
     expect(key).toBe('retoque_raiz')
     expect(text).toBe(
-      'Olá, Ana! ❤️ Tudo bem? Já passaram cerca de 35 dias desde o teu último retoque de raiz na Michelly Hair. Está a aproximar-se o momento de avaliarmos a manutenção da tua cor. Temos alguns horários disponíveis esta semana. Gostarias de reservar o teu?',
+      'Olá, Ana! Tudo bem? Já passaram cerca de 35 dias desde o teu último retoque de raiz na Michelly Hair. Está a aproximar-se o momento de avaliarmos a manutenção da tua cor. Temos alguns horários disponíveis esta semana. Gostarias de reservar o teu?',
     )
   })
 
@@ -26,7 +26,7 @@ describe('mensagens personalizadas', () => {
 
   it('alisamento e madeixas seguem os modelos', () => {
     expect(generateMessage({ clientName: 'Mariana Costa', salonName: salon, serviceCategory: 'alisamento', daysSince: 100, lastTreatmentOn: '2026-08-01', status: 'prevista' }).text)
-      .toMatch(/^Olá, Mariana! ❤️ Como está o teu cabelo\? Já passou algum tempo desde o teu último alisamento/)
+      .toMatch(/^Olá, Mariana! Como está o teu cabelo\? Já passou algum tempo desde o teu último alisamento/)
     expect(generateMessage({ clientName: 'Sofia', salonName: salon, serviceCategory: 'madeixas', daysSince: 90, lastTreatmentOn: '2026-09-01', status: 'aproximando' }).text)
       .toContain('desde as tuas últimas madeixas na Michelly Hair')
   })
@@ -36,7 +36,7 @@ describe('mensagens personalizadas', () => {
       clientName: 'Carla', salonName: salon, serviceCategory: 'madeixas', daysSince: 160, lastTreatmentOn: '2026-06-30', status: 'atrasada',
     })
     expect(key).toBe('atrasada')
-    expect(text.startsWith('Olá, Carla! ❤️ Já sentimos a tua falta na Michelly Hair!')).toBe(true)
+    expect(text.startsWith('Olá, Carla! Já sentimos a tua falta na Michelly Hair!')).toBe(true)
   })
 
   it('sem histórico não inventa datas nem serviços', () => {
@@ -76,7 +76,7 @@ describe('mensagens personalizadas', () => {
   it('gera confirmação e lembrete da marcação com data e hora reais', () => {
     const ctx = { clientName: 'Ana Silva', salonName: 'Michelly Hair', serviceName: 'Retoque de raiz', appointmentDate: '2026-12-11', appointmentTime: '15:30' }
     const conf = generateAppointmentMessage('confirmacao_marcacao', ctx)
-    expect(conf).toBe('Olá, Ana! ❤️ A tua marcação na Michelly Hair está confirmada: retoque de raiz, sexta-feira, 11 de dezembro, às 15:30. Se precisares de alterar, avisa-me por aqui. Até breve!')
+    expect(conf).toBe('Olá, Ana! A tua marcação na Michelly Hair está confirmada: retoque de raiz, sexta-feira, 11 de dezembro, às 15:30. Se precisares de alterar, avisa-me por aqui. Até breve!')
     expect(generateAppointmentMessage('lembrete_marcacao', ctx)).toContain('hoje às 15:30 tens a tua marcação de retoque de raiz')
     expect(generateAppointmentMessage('lembrete_marcacao', ctx, { lembrete_marcacao: '{nome}, às {hora}!' })).toBe('Ana, às 15:30!')
   })
@@ -91,5 +91,11 @@ describe('mensagens personalizadas', () => {
     expect(r.text).toContain('Olá, Beatriz!')
     expect(r.text).toContain('retoque de raiz, hidratação e corte')
     expect(r.text).toContain('cerca de 40 dias')
+  })
+})
+
+describe('mensagens sem emojis', () => {
+  it('remove emojis mesmo de textos personalizados guardados', () => {
+    expect(renderTemplate('Olá, {nome}! ❤️ Tudo bem? ✨😊', { clientName: 'Ana Silva', salonName: 'Michelly Hair' })).toBe('Olá, Ana! Tudo bem?')
   })
 })

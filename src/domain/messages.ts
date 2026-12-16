@@ -39,31 +39,31 @@ export type TemplateKey = keyof typeof TEMPLATE_KEYS
 
 export const DEFAULT_TEMPLATES: Record<TemplateKey, string> = {
   retoque_raiz:
-    'Olá, {nome}! ❤️ Tudo bem? Já passaram {tempo} desde o teu último retoque de raiz na {salao}. Está a aproximar-se o momento de avaliarmos a manutenção da tua cor.{disponibilidade} Gostarias de reservar o teu?',
+    'Olá, {nome}! Tudo bem? Já passaram {tempo} desde o teu último retoque de raiz na {salao}. Está a aproximar-se o momento de avaliarmos a manutenção da tua cor.{disponibilidade} Gostarias de reservar o teu?',
   alisamento:
-    'Olá, {nome}! ❤️ Como está o teu cabelo? Já passou algum tempo desde o teu último alisamento connosco e gostaríamos de saber como está o resultado. Se quiseres, podemos avaliar quando será o momento ideal para a próxima manutenção.{disponibilidade}',
+    'Olá, {nome}! Como está o teu cabelo? Já passou algum tempo desde o teu último alisamento connosco e gostaríamos de saber como está o resultado. Se quiseres, podemos avaliar quando será o momento ideal para a próxima manutenção.{disponibilidade}',
   madeixas:
-    'Olá, {nome}! ✨ Tudo bem? Já faz algum tempo desde as tuas últimas madeixas na {salao}. Como está a evolução da cor? Se estiveres a pensar renovar o visual, podemos avaliar o teu cabelo e encontrar o melhor momento para uma nova sessão.{disponibilidade}',
+    'Olá, {nome}! Tudo bem? Já faz algum tempo desde as tuas últimas madeixas na {salao}. Como está a evolução da cor? Se estiveres a pensar renovar o visual, podemos avaliar o teu cabelo e encontrar o melhor momento para uma nova sessão.{disponibilidade}',
   balayage:
-    'Olá, {nome}! ✨ Tudo bem? Já faz algum tempo desde o teu último balayage na {salao}. Como está a evolução da cor? Se estiveres a pensar renovar o visual, podemos avaliar o teu cabelo e encontrar o melhor momento para uma nova sessão.{disponibilidade}',
+    'Olá, {nome}! Tudo bem? Já faz algum tempo desde o teu último balayage na {salao}. Como está a evolução da cor? Se estiveres a pensar renovar o visual, podemos avaliar o teu cabelo e encontrar o melhor momento para uma nova sessão.{disponibilidade}',
   coloracao:
-    'Olá, {nome}! ❤️ Tudo bem? Já passaram {tempo} desde a tua última coloração na {salao}. Como está a tua cor? Se quiseres, podemos avaliar juntas o momento ideal para a manutenção.{disponibilidade}',
+    'Olá, {nome}! Tudo bem? Já passaram {tempo} desde a tua última coloração na {salao}. Como está a tua cor? Se quiseres, podemos avaliar juntas o momento ideal para a manutenção.{disponibilidade}',
   hidratacao:
-    'Olá, {nome}! ✨ Tudo bem? Já passaram {tempo} desde a tua última hidratação na {salao}. Que tal voltarmos a dar um mimo ao teu cabelo?{disponibilidade} Gostarias de marcar?',
+    'Olá, {nome}! Tudo bem? Já passaram {tempo} desde a tua última hidratação na {salao}. Que tal voltarmos a dar um mimo ao teu cabelo?{disponibilidade} Gostarias de marcar?',
   tratamento:
-    'Olá, {nome}! ❤️ Tudo bem? Já passaram {tempo} desde o teu último tratamento capilar na {salao}. Como está a responder o teu cabelo? Podemos fazer uma nova avaliação para perceber qual o melhor passo seguinte.{disponibilidade}',
+    'Olá, {nome}! Tudo bem? Já passaram {tempo} desde o teu último tratamento capilar na {salao}. Como está a responder o teu cabelo? Podemos fazer uma nova avaliação para perceber qual o melhor passo seguinte.{disponibilidade}',
   geral:
-    'Olá, {nome}! ❤️ Tudo bem? Já passaram {tempo} desde o teu último atendimento na {salao} ({servico}). Gostaríamos de saber como estás e se gostarias de marcar uma nova visita.{disponibilidade}',
+    'Olá, {nome}! Tudo bem? Já passaram {tempo} desde o teu último atendimento na {salao} ({servico}). Gostaríamos de saber como estás e se gostarias de marcar uma nova visita.{disponibilidade}',
   varios_servicos:
-    'Olá, {nome}! ❤️ Tudo bem? Já passaram {tempo} desde a tua última visita à {salao} e está na altura de voltarmos a cuidar do teu cabelo: {servicos}. Se quiseres, podemos fazer tudo na mesma marcação.{disponibilidade} Gostarias de reservar?',
+    'Olá, {nome}! Tudo bem? Já passaram {tempo} desde a tua última visita à {salao} e está na altura de voltarmos a cuidar do teu cabelo: {servicos}. Se quiseres, podemos fazer tudo na mesma marcação.{disponibilidade} Gostarias de reservar?',
   atrasada:
-    'Olá, {nome}! ❤️ Já sentimos a tua falta na {salao}! Já passou o período que tínhamos previsto para a tua manutenção. Gostaríamos de saber como está o teu cabelo e se gostarias de agendar uma visita connosco.{disponibilidade}',
+    'Olá, {nome}! Já sentimos a tua falta na {salao}! Já passou o período que tínhamos previsto para a tua manutenção. Gostaríamos de saber como está o teu cabelo e se gostarias de agendar uma visita connosco.{disponibilidade}',
   sem_historico:
-    'Olá, {nome}! ❤️ Tudo bem? Gostaríamos de saber como estás e se gostarias de marcar uma visita na {salao}.{disponibilidade}',
+    'Olá, {nome}! Tudo bem? Gostaríamos de saber como estás e se gostarias de marcar uma visita na {salao}.{disponibilidade}',
   confirmacao_marcacao:
-    'Olá, {nome}! ❤️ A tua marcação na {salao} está confirmada: {servico}, {data_marcacao}, às {hora}. Se precisares de alterar, avisa-me por aqui. Até breve!',
+    'Olá, {nome}! A tua marcação na {salao} está confirmada: {servico}, {data_marcacao}, às {hora}. Se precisares de alterar, avisa-me por aqui. Até breve!',
   lembrete_marcacao:
-    'Olá, {nome}! ✨ Só para lembrar: hoje às {hora} tens a tua marcação de {servico} na {salao}. Até já!',
+    'Olá, {nome}! Só para lembrar: hoje às {hora} tens a tua marcação de {servico} na {salao}. Até já!',
 }
 
 /** Modelos de mensagem ligados a uma marcação (não fazem parte da inteligência de manutenção). */
@@ -137,6 +137,8 @@ export function renderTemplate(template: string, ctx: MessageContext): string {
   }
   return template
     .replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? values[key] : match))
+    // Sem emojis: em alguns aparelhos (WhatsApp Web no iPad) aparecem como "?".
+    .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{20E3}]/gu, '')
     .replace(/[ \t]{2,}/g, ' ')
     .replace(/ \(\)/g, '')
     .trim()

@@ -196,6 +196,12 @@ await step('Agenda: criar marcação e impedir conflito de horário', async () =
   await dlg.getByLabel('Hora').fill('09:00')
   await dlg.getByRole('button', { name: 'Marcar' }).click()
   await page.getByText('Marcação criada.').waitFor()
+  // Se a hora ainda não passou, abre-se a proposta de confirmação por WhatsApp (sem emojis).
+  const proposta = page.getByRole('dialog', { name: 'Marcação criada' })
+  if (await proposta.isVisible().catch(() => false) || await proposta.waitFor({ timeout: 1500 }).then(() => true, () => false)) {
+    assert(!/\p{Extended_Pictographic}/u.test(await proposta.getByLabel('Mensagem').inputValue()), 'mensagem com emoji')
+    await proposta.getByRole('button', { name: 'Agora não' }).click()
+  }
   await page.getByText('Retoque de raiz · 90 min').waitFor()
 
   await page.getByRole('button', { name: 'Nova marcação' }).first().click()
@@ -325,7 +331,7 @@ await step('Mensagem personalizada → WhatsApp → contacto confirmado', async 
   const msg = dlg.getByLabel('Mensagem', { exact: true })
   await msg.waitFor()
   const text = await msg.inputValue()
-  assert(text.startsWith('Olá, Beatriz! ❤️') && text.includes('cerca de 36 dias') && text.includes('retoque de raiz') && text.includes('Michelly Hair'), `mensagem inesperada: ${text}`)
+  assert(text.startsWith('Olá, Beatriz! Tudo bem?') && text.includes('cerca de 36 dias') && text.includes('retoque de raiz') && text.includes('Michelly Hair'), `mensagem inesperada: ${text}`)
   assert(!text.includes('horários disponíveis'), 'não devia mencionar disponibilidade por omissão')
   await dlg.getByText('Mencionar horários disponíveis esta semana').click()
   for (let i = 0; i < 20 && !(await msg.inputValue()).includes('horários disponíveis'); i++) await page.waitForTimeout(100)
