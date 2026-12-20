@@ -71,3 +71,15 @@ describe('sameDayPreviousMonth', () => {
     expect(sameDayPreviousMonth('2027-01-15')).toBe('2026-12-15')
   })
 })
+
+describe('NIF', () => {
+  it('valida o dígito de controlo e formata', async () => {
+    const { isValidNif, cleanNif, formatNif } = await import('./nif')
+    expect(isValidNif('123456789')).toBe(true)
+    expect(isValidNif('PT 123 456 789')).toBe(true)
+    expect(isValidNif('123456780')).toBe(false)
+    expect(isValidNif('12345678')).toBe(false)
+    expect(cleanNif('PT123.456.789')).toBe('123456789')
+    expect(formatNif('501964843')).toBe('501 964 843')
+  })
+})

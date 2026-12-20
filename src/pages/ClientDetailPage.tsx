@@ -11,9 +11,10 @@ import {
 import { useMaintenanceRows } from '@/hooks/useMaintenance'
 import { MAINTENANCE_STATUS, intervalSourceLabel, type MaintenanceRow } from '@/domain/maintenance'
 import { APPOINTMENT_STATUS, CONTACT_CHANNEL, CONTACT_REASON, CONTACT_STATUS, PAYMENT_METHOD, type AppointmentStatus, type ContactStatus } from '@/domain/constants'
-import { ageOn, formatDate, formatDateTime, relativeDays } from '@/lib/dates'
+import { formatDate, formatDateTime, relativeDays } from '@/lib/dates'
 import { formatEuro, formatNumber, round2, UNIT_LABEL } from '@/lib/format'
 import { formatPhone, telLink, whatsappLink } from '@/lib/phone'
+import { formatNif } from '@/lib/nif'
 import { exportClientData } from '@/lib/export'
 import { friendlyError } from '@/lib/supabase'
 import { Avatar, Badge, Card, CardHeader, EmptyState, KeyValue, PageLoader, Segmented } from '@/components/ui/misc'
@@ -233,7 +234,7 @@ function SummaryTab({ client, data, today, reminders }: { client: Client; data: 
           <dl className="grid gap-4 px-5 pb-5">
             <KeyValue label="Telefone">{formatPhone(client.phone)}</KeyValue>
             <KeyValue label="Instagram">{client.instagram ? `@${client.instagram}` : '—'}</KeyValue>
-            <KeyValue label="Data de nascimento">{client.birth_date ? `${formatDate(client.birth_date)} (${ageOn(client.birth_date, today)} anos)` : '—'}</KeyValue>
+            <KeyValue label="NIF">{client.nif ? formatNif(client.nif) : '—'}</KeyValue>
             <KeyValue label="Cliente desde">{formatDate(client.registered_on)}</KeyValue>
             <KeyValue label="Consentimentos">
               <span className="flex flex-wrap gap-1.5">

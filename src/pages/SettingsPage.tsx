@@ -332,7 +332,7 @@ function DataSection() {
       `clientes-${today}.csv`,
       toCSV(rows, [
         { key: 'full_name', label: 'Nome' }, { key: 'phone', label: 'Telefone' }, { key: 'instagram', label: 'Instagram' },
-        { key: 'birth_date', label: 'Nascimento' }, { key: 'registered_on', label: 'Registo' },
+        { key: 'nif', label: 'NIF' }, { key: 'registered_on', label: 'Registo' },
         { key: 'photo_consent', label: 'Consent. fotografias' }, { key: 'marketing_consent', label: 'Consent. comunicações' },
       ]),
       'text/csv',

@@ -77,14 +77,14 @@ isOneToOne: false
                   ]
                 },"clients": {
                   Row: {
-                    "anonymized_at": string | null,"archived_at": string | null,"birth_date": string | null,"created_at": string,"full_name": string,"id": string,"instagram": string | null,"marketing_consent": boolean,"notes": string | null,"owner_id": string,"phone": string | null,"photo_consent": boolean,"registered_on": string,"technical_notes": string | null,"updated_at": string
+                    "anonymized_at": string | null,"archived_at": string | null,"birth_date": string | null,"created_at": string,"full_name": string,"id": string,"instagram": string | null,"marketing_consent": boolean,"nif"?: string | null,"notes": string | null,"owner_id": string,"phone": string | null,"photo_consent": boolean,"registered_on": string,"technical_notes": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "anonymized_at"?: string | null,"archived_at"?: string | null,"birth_date"?: string | null,"created_at"?: string,"full_name": string,"id"?: string,"instagram"?: string | null,"marketing_consent"?: boolean,"notes"?: string | null,"owner_id"?: string,"phone"?: string | null,"photo_consent"?: boolean,"registered_on"?: string,"technical_notes"?: string | null,"updated_at"?: string
+                    "anonymized_at"?: string | null,"archived_at"?: string | null,"birth_date"?: string | null,"created_at"?: string,"full_name": string,"id"?: string,"instagram"?: string | null,"marketing_consent"?: boolean,"nif"?: string | null,"notes"?: string | null,"owner_id"?: string,"phone"?: string | null,"photo_consent"?: boolean,"registered_on"?: string,"technical_notes"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "anonymized_at"?: string | null,"archived_at"?: string | null,"birth_date"?: string | null,"created_at"?: string,"full_name"?: string,"id"?: string,"instagram"?: string | null,"marketing_consent"?: boolean,"notes"?: string | null,"owner_id"?: string,"phone"?: string | null,"photo_consent"?: boolean,"registered_on"?: string,"technical_notes"?: string | null,"updated_at"?: string
+                    "anonymized_at"?: string | null,"archived_at"?: string | null,"birth_date"?: string | null,"created_at"?: string,"full_name"?: string,"id"?: string,"instagram"?: string | null,"marketing_consent"?: boolean,"nif"?: string | null,"notes"?: string | null,"owner_id"?: string,"phone"?: string | null,"photo_consent"?: boolean,"registered_on"?: string,"technical_notes"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     

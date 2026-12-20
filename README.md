@@ -190,6 +190,7 @@ Instalações novas usam `supabase/instalar-tudo.sql`, que já inclui tudo.
 | Ficheiro | O que acrescenta |
 | --- | --- |
 | `2026-12-10-mensagens-marcacao.sql` | Registo de envio da confirmação e do lembrete de cada marcação |
+| `2026-12-20-nif-cliente.sql` | NIF opcional na ficha da cliente |
 
 ### O que precisa de ser fornecido
 
