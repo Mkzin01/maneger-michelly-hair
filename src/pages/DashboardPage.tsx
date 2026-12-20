@@ -20,8 +20,10 @@ import { useNow } from '@/hooks/useNow'
 import { cn } from '@/lib/cn'
 import { BarSeries, LineSeries } from '@/components/charts'
 import { useQuickActions } from '@/components/quickActionsContext'
+import { useAppointmentColor } from '@/components/agenda/serviceColors'
 
 export default function DashboardPage() {
+  const colorOf = useAppointmentColor()
   const navigate = useNavigate()
   const qa = useQuickActions()
   const today = todayISO()
@@ -128,6 +130,7 @@ export default function DashboardPage() {
                   <li key={a.id}>
                     <button onClick={() => setSelected(a)} className={cn('flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left hover:bg-sand/60 active:bg-sand', running && 'bg-rose-50 ring-1 ring-rose-200', done && 'opacity-60')}>
                       <span className="tabular w-12 shrink-0 text-[15px] font-semibold">{toLisbonTime(new Date(a.starts_at))}</span>
+                      <span className="w-1.5 shrink-0 self-stretch rounded-full" style={{ backgroundColor: colorOf(a).strong }} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[15px] font-medium">{clientName.get(a.client_id) ?? 'Cliente'}</span>
                         <span className="block truncate text-xs text-ink-faint">{a.service_name}</span>

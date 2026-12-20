@@ -11,19 +11,14 @@ import { useQuickActions } from '@/components/quickActionsContext'
 import { DayTimeline } from '@/components/agenda/DayTimeline'
 import { AppointmentSheet } from '@/components/agenda/AppointmentSheet'
 import { DayAgenda } from '@/components/agenda/DayAgenda'
+import { ServiceLegend } from '@/components/agenda/ServiceLegend'
+import { isFaded, useAppointmentColor } from '@/components/agenda/serviceColors'
 import { useNow } from '@/hooks/useNow'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/lib/cn'
 
 type View = 'dia' | 'semana' | 'mes'
 
-const statusBar: Record<string, string> = {
-  scheduled: 'bg-gold',
-  confirmed: 'bg-info',
-  completed: 'bg-success',
-  cancelled: 'bg-line',
-  no_show: 'bg-danger',
-}
 
 export default function AgendaPage() {
   const [params, setParams] = useSearchParams()
@@ -35,6 +30,7 @@ export default function AgendaPage() {
 
   const { data: appointments = [], isLoading } = useAppointments({ refetchInterval: 60_000 })
   const { data: clients = [] } = useClients()
+  const colorOf = useAppointmentColor()
   const qa = useQuickActions()
   const navigate = useNavigate()
   const now = useNow(30_000)
@@ -52,6 +48,12 @@ export default function AgendaPage() {
     }
     return m
   }, [appointments, showCancelled])
+
+  // Marcações do período visível (para a legenda de cores).
+  const visible = useMemo(() => {
+    const days = view === 'dia' ? [day] : view === 'semana' ? weekDays(day) : monthGrid(day).flat().filter((d) => d.slice(0, 7) === day.slice(0, 7))
+    return days.flatMap((d) => byDay.get(d) ?? [])
+  }, [view, day, byDay])
 
   const step = (dir: 1 | -1) => {
     if (view === 'dia') setDay(addDays(day, dir))
@@ -118,12 +120,15 @@ export default function AgendaPage() {
                   <ul className="space-y-1.5">
                     {items.map((a) => (
                       <li key={a.id}>
-                        <button onClick={() => setSelected(a)} className={cn('flex w-full gap-2 rounded-xl bg-sand/70 p-2 text-left text-xs hover:bg-sand', a.status === 'cancelled' && 'opacity-50 line-through')}>
-                          <span className={cn('w-1 shrink-0 rounded-full', statusBar[a.status])} />
+                        <button
+                          onClick={() => setSelected(a)}
+                          className={cn('flex w-full gap-2 rounded-xl border-l-4 p-2 text-left text-xs transition-opacity hover:opacity-90', isFaded(a.status) ? 'text-ink' : 'text-white', (a.status === 'cancelled' || a.status === 'no_show') && 'opacity-55 line-through')}
+                          style={{ backgroundColor: isFaded(a.status) ? colorOf(a).soft : colorOf(a).strong, borderLeftColor: isFaded(a.status) ? colorOf(a).strong : 'rgba(0,0,0,0.18)' }}
+                        >
                           <span className="min-w-0">
                             <span className="tabular block font-semibold">{toLisbonTime(new Date(a.starts_at))}</span>
-                            <span className="block truncate">{clientById.get(a.client_id)?.full_name ?? 'Cliente'}</span>
-                            <span className="block truncate text-ink-faint">{a.service_name}</span>
+                            <span className="block truncate font-medium">{clientById.get(a.client_id)?.full_name ?? 'Cliente'}</span>
+                            <span className={cn('block truncate', isFaded(a.status) ? 'text-ink-soft' : 'text-white/85')}>{a.service_name}</span>
                           </span>
                         </button>
                       </li>
@@ -167,10 +172,10 @@ export default function AgendaPage() {
                   <span className={cn('tabular font-medium', d === today && d !== day && 'text-rose-700')}>{Number(d.slice(8))}</span>
                   {items.length > 0 && (
                     <>
-                      <span className="mt-1 flex gap-0.5 sm:hidden">{items.slice(0, 3).map((a) => <span key={a.id} className={cn('size-1.5 rounded-full', statusBar[a.status], d === day && 'ring-1 ring-ivory')} />)}</span>
+                      <span className="mt-1 flex gap-0.5 sm:hidden">{items.slice(0, 3).map((a) => <span key={a.id} className={cn('size-2 rounded-full', d === day && 'ring-1 ring-ivory')} style={{ backgroundColor: colorOf(a).strong }} />)}</span>
                       <span className="mt-1 hidden w-full space-y-0.5 sm:block">
                         {items.slice(0, 3).map((a) => (
-                          <span key={a.id} className={cn('block truncate rounded-md bg-sand px-1.5 py-0.5 text-left text-[11px]', d === day && 'bg-ivory/15')}>{toLisbonTime(new Date(a.starts_at))} {clientById.get(a.client_id)?.full_name.split(' ')[0]}</span>
+                          <span key={a.id} className={cn('block truncate rounded-md px-1.5 py-0.5 text-left text-[11px] font-medium', isFaded(a.status) ? 'text-ink' : 'text-white')} style={{ backgroundColor: isFaded(a.status) ? colorOf(a).soft : colorOf(a).strong }}>{toLisbonTime(new Date(a.starts_at))} {clientById.get(a.client_id)?.full_name.split(' ')[0]}</span>
                         ))}
                         {items.length > 3 && <span className="block text-[11px] text-ink-faint">+{items.length - 3}</span>}
                       </span>
@@ -193,6 +198,8 @@ export default function AgendaPage() {
           onOpenDay={() => setView('dia')}
         />
       )}
+
+      <ServiceLegend items={visible} className="mt-4" />
 
       <AppointmentSheet appointment={selected ? appointments.find((a) => a.id === selected.id) ?? selected : null} onClose={() => setSelected(null)} clientById={clientById} now={now} />
     </div>

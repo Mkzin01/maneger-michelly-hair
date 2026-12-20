@@ -8,14 +8,8 @@ import { Badge, Card } from '@/components/ui/misc'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/cn'
 import type { Appointment } from '@/lib/types'
+import { useAppointmentColor } from './serviceColors'
 
-const bar: Record<string, string> = {
-  scheduled: 'bg-gold',
-  confirmed: 'bg-info',
-  completed: 'bg-success',
-  cancelled: 'bg-line',
-  no_show: 'bg-danger',
-}
 
 type Row = { kind: 'appt'; at: number; a: Appointment } | { kind: 'free'; at: number; end: number }
 
@@ -50,6 +44,7 @@ export function DayAgenda({
   const freeTotal = free.reduce((s, f) => s + f.end - f.start, 0)
 
   const navigate = useNavigate()
+  const colorOf = useAppointmentColor()
   const past = day < todayISO()
 
   return (
@@ -73,14 +68,14 @@ export function DayAgenda({
                   <span className="block text-[15px] font-semibold">{toLisbonTime(new Date(r.a.starts_at))}</span>
                   <span className="block text-[12px] text-ink-faint">{toLisbonTime(new Date(r.a.ends_at))}</span>
                 </span>
-                <span className={cn('w-1 shrink-0 rounded-full', bar[r.a.status])} />
+                <span className="w-1.5 shrink-0 rounded-full" style={{ backgroundColor: colorOf(r.a).strong }} />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-start justify-between gap-2">
                     <span className="truncate text-[15px] font-semibold">{clientName(r.a.client_id)}</span>
                     <Badge tone={APPOINTMENT_STATUS[r.a.status as AppointmentStatus].tone} className="shrink-0">{APPOINTMENT_STATUS[r.a.status as AppointmentStatus].label}</Badge>
                   </span>
                   <span className="block truncate text-[13px] text-ink-soft">
-                    {r.a.service_name} · {formatDuration(r.a.duration_minutes)}{r.a.expected_price != null ? ` · ${formatEuro(r.a.expected_price)}` : ''}
+                    <span className="font-medium" style={{ color: colorOf(r.a).strong }}>{r.a.service_name}</span> · {formatDuration(r.a.duration_minutes)}{r.a.expected_price != null ? ` · ${formatEuro(r.a.expected_price)}` : ''}
                   </span>
                   {r.a.notes && <span className="block truncate text-[12px] text-ink-faint">{r.a.notes}</span>}
                 </span>

@@ -5,14 +5,8 @@ import { APPOINTMENT_STATUS, type AppointmentStatus } from '@/domain/constants'
 import { todayISO, toLisbonTime } from '@/lib/dates'
 import { cn } from '@/lib/cn'
 import type { Appointment } from '@/lib/types'
+import { isFaded, useAppointmentColor } from './serviceColors'
 
-const blockTone: Record<string, string> = {
-  scheduled: 'border-gold bg-gold-soft',
-  confirmed: 'border-info bg-info-soft',
-  completed: 'border-success bg-success-soft',
-  no_show: 'border-danger bg-danger-soft',
-  cancelled: 'border-line bg-sand opacity-60',
-}
 
 /** "Ana Silva Costa" → "Ana C." (modo discreto, para ecrãs visíveis a outras clientes). */
 export function discreetName(fullName: string): string {
@@ -57,6 +51,7 @@ export function DayTimeline({
   const isToday = day === todayISO(now)
   const nowMin = lisbonMinutes(now)
   const top = (minutes: number) => ((minutes - start * 60) / 60) * hourHeight
+  const colorOf = useAppointmentColor()
   const nowRef = useRef<HTMLDivElement>(null)
   const scrolled = useRef(false)
 
@@ -132,6 +127,10 @@ export function DayTimeline({
           const running = isToday && a.status !== 'cancelled' && a.status !== 'no_show' && startMin <= nowMin && nowMin < startMin + a.duration_minutes
           const reminder = showMessages ? reminderState(a, now) : 'none'
           const confirmation = showMessages ? confirmationState(a, now) : 'none'
+          const color = colorOf(a)
+          // Por fazer: cor cheia com texto branco. Feita/desmarcada: tom claro com a cor só na margem.
+          const solid = !isFaded(a.status)
+          const off = a.status === 'cancelled' || a.status === 'no_show'
           return (
             <button
               key={a.id}
@@ -141,17 +140,18 @@ export function DayTimeline({
               className={cn(
                 'absolute inset-x-0 flex overflow-hidden rounded-xl border-l-4 px-3 text-left shadow-soft transition-transform active:scale-[0.99]',
                 compact ? 'items-center gap-2 py-1' : 'flex-col justify-start gap-0.5 py-2',
-                blockTone[a.status] ?? blockTone.scheduled,
-                running && 'ring-2 ring-rose-400 ring-offset-1 ring-offset-ivory',
+                solid ? 'text-white' : 'text-ink',
+                off && 'opacity-60',
+                running && 'ring-2 ring-ink ring-offset-2 ring-offset-ivory',
               )}
-              style={{ top: top(startMin) + 1.5, height }}
+              style={{ top: top(startMin) + 1.5, height, backgroundColor: solid ? color.strong : color.soft, borderLeftColor: solid ? 'rgba(0,0,0,0.18)' : color.strong }}
             >
               <span className={cn('flex min-w-0 items-center gap-2', !compact && 'w-full')}>
                 <span className="tabular shrink-0 text-[13px] font-semibold">{toLisbonTime(s)}</span>
-                <span className={cn('truncate font-semibold', compact ? 'text-[15px]' : 'text-[16px]')}>{clientName(a.client_id)}</span>
-                {!compact && <span className="ml-auto shrink-0 text-[12px] font-medium text-ink-soft">{running ? 'A decorrer' : st.label}</span>}
+                <span className={cn('truncate font-semibold', compact ? 'text-[15px]' : 'text-[16px]', off && 'line-through')}>{clientName(a.client_id)}</span>
+                {!compact && <span className={cn('ml-auto shrink-0 text-[12px] font-medium', solid ? 'text-white/85' : 'text-ink-soft')}>{running ? 'A decorrer' : st.label}</span>}
               </span>
-              <span className={cn('truncate text-ink-soft', compact ? 'text-[13px]' : 'text-[14px]')}>
+              <span className={cn('truncate', solid ? 'text-white/85' : 'text-ink-soft', compact ? 'text-[13px]' : 'text-[14px]')}>
                 {a.service_name}{!compact && ` · ${a.duration_minutes} min`}
               </span>
               {!compact && showMessages && (reminder === 'due' || confirmation === 'sent' || reminder === 'sent') && (
@@ -168,7 +168,7 @@ export function DayTimeline({
                   ) : null}
                 </span>
               )}
-              {compact && reminder === 'due' && <BellRing className="ml-auto size-4 shrink-0 text-warning" aria-label="Enviar lembrete" />}
+              {compact && reminder === 'due' && <BellRing className={cn('ml-auto size-4 shrink-0', solid ? 'text-white' : 'text-warning')} aria-label="Enviar lembrete" />}
             </button>
           )
         })}
