@@ -169,9 +169,11 @@ await step('Adicionar cliente com consentimentos (atalho rápido)', async () => 
   await page.waitForURL(/\/clientes\/[0-9a-f-]{36}/)
   await page.getByRole('heading', { name: 'Ana Silva' }).waitFor()
   await page.getByText('123 456 789').waitFor()
-  const { data } = await api.from('clients').select('phone, nif').eq('full_name', 'Ana Silva').single()
+  const { data } = await api.from('clients').select('*').eq('full_name', 'Ana Silva').single()
   assert(data.phone === '+351912345678', `telefone normalizado incorretamente: ${data.phone}`)
-  assert(data.nif === '123456789', `NIF gravado incorretamente: ${data.nif}`)
+  // Com a coluna nif (atualização SQL feita) vai para a coluna; sem ela, para a 1.ª linha das observações.
+  const nif = 'nif' in data ? data.nif : /^NIF: (\d{9})/.exec(data.notes ?? '')?.[1]
+  assert(nif === '123456789', `NIF gravado incorretamente: ${JSON.stringify({ nif: data.nif, notes: data.notes })}`)
   const { count } = await api.from('consent_records').select('*', { count: 'exact', head: true })
   assert(count === 2, `esperava 2 registos de consentimento, obteve ${count}`)
 })

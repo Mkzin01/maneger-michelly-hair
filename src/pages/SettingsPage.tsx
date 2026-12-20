@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/Button'
 import { Input, Select, Switch, Textarea } from '@/components/ui/Form'
 import { Modal } from '@/components/ui/Modal'
 import { useToast } from '@/components/ui/Toast'
+import { clientNif } from '@/lib/nif'
 import { useAuth } from '@/lib/auth'
 
 type Section = 'perfil' | 'servicos' | 'mensagens' | 'seguranca' | 'dados'
@@ -327,7 +328,7 @@ function DataSection() {
   }, [clients, treatments, today, years])
 
   const exportClients = () => {
-    const rows = clients.filter((c) => !c.anonymized_at).map((c) => ({ ...c, photo_consent: c.photo_consent ? 'sim' : 'não', marketing_consent: c.marketing_consent ? 'sim' : 'não' }))
+    const rows = clients.filter((c) => !c.anonymized_at).map((c) => ({ ...c, nif: clientNif(c) ?? '', photo_consent: c.photo_consent ? 'sim' : 'não', marketing_consent: c.marketing_consent ? 'sim' : 'não' }))
     downloadFile(
       `clientes-${today}.csv`,
       toCSV(rows, [

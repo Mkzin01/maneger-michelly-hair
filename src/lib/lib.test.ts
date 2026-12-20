@@ -83,3 +83,17 @@ describe('NIF', () => {
     expect(formatNif('501964843')).toBe('501 964 843')
   })
 })
+
+describe('NIF nas observações (sem a coluna na base de dados)', () => {
+  it('junta e separa sem perder o texto', async () => {
+    const { joinNotesNif, splitNotesNif, clientNif, clientNotes } = await import('./nif')
+    expect(joinNotesNif('123456789', 'Alérgica a amónia')).toBe('NIF: 123456789\nAlérgica a amónia')
+    expect(joinNotesNif('123456789', '')).toBe('NIF: 123456789')
+    expect(joinNotesNif(null, '  ')).toBeNull()
+    expect(splitNotesNif('NIF: 123456789\nAlérgica a amónia')).toEqual({ nif: '123456789', notes: 'Alérgica a amónia' })
+    expect(splitNotesNif('Prefere manhãs')).toEqual({ nif: null, notes: 'Prefere manhãs' })
+    expect(clientNif({ notes: 'NIF: 123456789' })).toBe('123456789')
+    expect(clientNif({ nif: '501964843', notes: null })).toBe('501964843')
+    expect(clientNotes({ notes: 'NIF: 123456789\nNota' })).toBe('Nota')
+  })
+})

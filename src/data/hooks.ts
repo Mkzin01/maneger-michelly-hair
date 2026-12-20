@@ -213,6 +213,21 @@ async function must<T>(p: PromiseLike<{ data: T; error: unknown }>): Promise<T> 
   return data
 }
 
+/** A coluna `nif` só existe depois da atualização SQL de 20/12/2026; até lá o NIF vai nas observações. */
+export function useHasNifColumn() {
+  return useQuery({
+    queryKey: ['schema', 'clients.nif'],
+    queryFn: async () => {
+      const { error } = await db().from('clients').select('nif').limit(0)
+      if (!error) return true
+      if ((error as { code?: string }).code === '42703') return false
+      throw error
+    },
+    staleTime: Infinity,
+    retry: 1,
+  })
+}
+
 export function useSaveClient() {
   return useMutate(
     async ({ id, values }: { id?: string; values: Insert<'clients'> }) => {

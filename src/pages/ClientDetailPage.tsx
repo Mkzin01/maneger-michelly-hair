@@ -14,7 +14,7 @@ import { APPOINTMENT_STATUS, CONTACT_CHANNEL, CONTACT_REASON, CONTACT_STATUS, PA
 import { formatDate, formatDateTime, relativeDays } from '@/lib/dates'
 import { formatEuro, formatNumber, round2, UNIT_LABEL } from '@/lib/format'
 import { formatPhone, telLink, whatsappLink } from '@/lib/phone'
-import { formatNif } from '@/lib/nif'
+import { clientNif, clientNotes, formatNif } from '@/lib/nif'
 import { exportClientData } from '@/lib/export'
 import { friendlyError } from '@/lib/supabase'
 import { Avatar, Badge, Card, CardHeader, EmptyState, KeyValue, PageLoader, Segmented } from '@/components/ui/misc'
@@ -216,7 +216,7 @@ function SummaryTab({ client, data, today, reminders }: { client: Client; data: 
         <Card>
           <CardHeader title="Observações" />
           <div className="grid gap-4 px-5 pb-5 sm:grid-cols-2">
-            <KeyValue label="Observações gerais"><span className="whitespace-pre-wrap">{client.notes || '—'}</span></KeyValue>
+            <KeyValue label="Observações gerais"><span className="whitespace-pre-wrap">{clientNotes(client) || '—'}</span></KeyValue>
             <KeyValue label="Observações técnicas"><span className="whitespace-pre-wrap">{client.technical_notes || '—'}</span></KeyValue>
             {lastFormula && (
               <div className="rounded-2xl bg-gold-soft p-4 sm:col-span-2">
@@ -234,7 +234,7 @@ function SummaryTab({ client, data, today, reminders }: { client: Client; data: 
           <dl className="grid gap-4 px-5 pb-5">
             <KeyValue label="Telefone">{formatPhone(client.phone)}</KeyValue>
             <KeyValue label="Instagram">{client.instagram ? `@${client.instagram}` : '—'}</KeyValue>
-            <KeyValue label="NIF">{client.nif ? formatNif(client.nif) : '—'}</KeyValue>
+            <KeyValue label="NIF">{clientNif(client) ? formatNif(clientNif(client)) : '—'}</KeyValue>
             <KeyValue label="Cliente desde">{formatDate(client.registered_on)}</KeyValue>
             <KeyValue label="Consentimentos">
               <span className="flex flex-wrap gap-1.5">

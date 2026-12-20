@@ -5,10 +5,10 @@ import { Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { DeleteClientDialog } from '@/components/DeleteClientDialog'
 import { Input, Switch, Textarea } from '@/components/ui/Form'
-import { useSaveClient } from '@/data/hooks'
+import { useHasNifColumn, useSaveClient } from '@/data/hooks'
 import { normalizePhone } from '@/lib/phone'
 import { todayISO } from '@/lib/dates'
-import { cleanNif, formatNif, isValidNif } from '@/lib/nif'
+import { cleanNif, clientNif, clientNotes, formatNif, isValidNif, joinNotesNif } from '@/lib/nif'
 import type { Client } from '@/lib/types'
 
 const schema = z.object({
@@ -51,6 +51,9 @@ export function ClientFormModal({
   const [values, setValues] = useState<FormValues>(empty())
   const [errors, setErrors] = useState<Record<string, string>>({})
   const save = useSaveClient()
+  // A coluna `nif` só existe depois da atualização SQL; até lá o NIF vai nas observações.
+  const nifColumn = useHasNifColumn()
+  const hasNifColumn = (client ? 'nif' in client : false) || nifColumn.data === true
   const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
@@ -62,9 +65,9 @@ export function ClientFormModal({
             full_name: client.full_name,
             phone: client.phone ?? '',
             instagram: client.instagram ?? '',
-            nif: formatNif(client.nif),
+            nif: formatNif(clientNif(client)),
             registered_on: client.registered_on,
-            notes: client.notes ?? '',
+            notes: clientNotes(client),
             technical_notes: client.technical_notes ?? '',
             photo_consent: client.photo_consent,
             marketing_consent: client.marketing_consent,
@@ -91,10 +94,10 @@ export function ClientFormModal({
         full_name: d.full_name.replace(/\s+/g, ' '),
         phone: normalizePhone(d.phone),
         instagram: d.instagram ? d.instagram.replace(/^@/, '') : null,
-        // Só envia o NIF se foi preenchido ou se a base de dados já tem a coluna (atualização SQL feita).
-        ...(d.nif || (client && client.nif !== undefined) ? { nif: d.nif ? cleanNif(d.nif) : null } : {}),
+        ...(hasNifColumn
+          ? { nif: d.nif ? cleanNif(d.nif) : null, notes: d.notes?.trim() || null }
+          : { notes: joinNotesNif(d.nif ? cleanNif(d.nif) : null, d.notes ?? '') }),
         registered_on: d.registered_on,
-        notes: d.notes?.trim() || null,
         technical_notes: d.technical_notes?.trim() || null,
         photo_consent: values.photo_consent,
         marketing_consent: values.marketing_consent,
