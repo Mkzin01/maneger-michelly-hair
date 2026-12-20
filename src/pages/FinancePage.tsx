@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Download, Info, Plus, Receipt, Wallet } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
 import { useClients, useDeletePayment, useExpenses, usePayments, useSavePayment, useTreatments } from '@/data/hooks'
 import { buildSeries, serviceProfitability, summarize, type Granularity } from '@/domain/finance'
 import { EXPENSE_CATEGORY, PAYMENT_METHOD, type ExpenseCategory, type PaymentMethod } from '@/domain/constants'
@@ -26,7 +27,9 @@ export default function FinancePage() {
   const { data: clients = [] } = useClients()
   const qa = useQuickActions()
   const [period, setPeriod] = useState<Period>('mes')
-  const [month, setMonth] = useState(startOfMonth(today))
+  const [params] = useSearchParams()
+  const mesParam = params.get('mes')
+  const [month, setMonth] = useState(mesParam && /^\d{4}-\d{2}$/.test(mesParam) ? `${mesParam}-01` : startOfMonth(today))
   const [tab, setTab] = useState<'pagamentos' | 'despesas' | 'servicos'>('pagamentos')
   const [payment, setPayment] = useState<Payment | 'new' | null>(null)
 

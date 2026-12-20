@@ -1,7 +1,8 @@
-import { CalendarDays, Plus } from 'lucide-react'
+import { CalendarDays, History, Plus } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { formatDuration, freeSlots, lisbonMinutes, minutesToTime } from '@/domain/agenda'
 import { APPOINTMENT_STATUS, type AppointmentStatus } from '@/domain/constants'
-import { formatDateLong, toLisbonTime } from '@/lib/dates'
+import { formatDateLong, toLisbonTime, todayISO } from '@/lib/dates'
 import { formatEuro } from '@/lib/format'
 import { Badge, Card } from '@/components/ui/misc'
 import { Button } from '@/components/ui/Button'
@@ -47,6 +48,9 @@ export function DayAgenda({
   ].sort((x, y) => x.at - y.at || (x.kind === 'free' ? 1 : -1))
   const busy = sorted.filter((a) => a.status !== 'cancelled' && a.status !== 'no_show').reduce((s, a) => s + a.duration_minutes, 0)
   const freeTotal = free.reduce((s, f) => s + f.end - f.start, 0)
+
+  const navigate = useNavigate()
+  const past = day < todayISO()
 
   return (
     <Card id="agenda-do-dia" className="mt-4 scroll-mt-20 overflow-hidden" aria-label={`Agenda de ${formatDateLong(day)}`}>
@@ -97,6 +101,13 @@ export function DayAgenda({
         )}
         {rows.length === 0 && <li className="px-5 py-4 text-[14px] text-ink-faint">Dia já passou, sem marcações.</li>}
       </ul>
+      {past && (
+        <div className="border-t border-line/60 px-5 py-3">
+          <Button size="sm" variant="ghost" className="-ml-3 text-rose-700" icon={<History className="size-4" />} onClick={() => navigate(`/atendimentos/ja-feitos?data=${day}`)}>
+            Registar atendimento já feito neste dia
+          </Button>
+        </div>
+      )}
     </Card>
   )
 }

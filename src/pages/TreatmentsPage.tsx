@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, Scissors } from 'lucide-react'
+import { History, Plus, Scissors } from 'lucide-react'
 import { useClients, useServices, useTreatments } from '@/data/hooks'
 import { endOfMonth, formatDateLong, startOfMonth, todayISO } from '@/lib/dates'
 import { formatEuro, round2 } from '@/lib/format'
@@ -35,7 +35,7 @@ export default function TreatmentsPage() {
 
   return (
     <div>
-      <PageHeader title="Atendimentos" subtitle="Histórico de serviços realizados" actions={<ButtonLink to="/atendimentos/novo" icon={<Plus className="size-4" />}>Novo atendimento</ButtonLink>} />
+      <PageHeader title="Atendimentos" subtitle="Histórico de serviços realizados" actions={<><ButtonLink to="/atendimentos/ja-feitos" variant="secondary" icon={<History className="size-4" />}>Já feitos</ButtonLink><ButtonLink to="/atendimentos/novo" icon={<Plus className="size-4" />}>Novo atendimento</ButtonLink></>} />
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <MonthNav month={month} onChange={setMonth} />
         <Select aria-label="Filtrar por serviço" className="h-10 w-auto rounded-full text-sm" value={serviceId} onChange={(e) => setServiceId(e.target.value)}>

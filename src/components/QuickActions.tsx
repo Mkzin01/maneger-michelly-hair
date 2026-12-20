@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { BellRing, CalendarPlus, MessageCircleHeart, Receipt, Scissors, UserPlus } from 'lucide-react'
+import { BellRing, CalendarPlus, History, MessageCircleHeart, Receipt, Scissors, UserPlus } from 'lucide-react'
 import { QuickActionsContext, type QuickActionsApi } from './quickActionsContext'
 import { ClientFormModal } from './forms/ClientForm'
 import { AppointmentFormModal, type AppointmentDefaults } from './forms/AppointmentForm'
@@ -47,6 +47,7 @@ export function QuickActionsProvider({ children }: { children: ReactNode }) {
   const actions = [
     { icon: UserPlus, label: 'Adicionar cliente', run: () => api.openClient({ onSaved: (c) => navigate(`/clientes/${c.id}`) }) },
     { icon: Scissors, label: 'Novo atendimento', run: () => navigate('/atendimentos/novo') },
+    { icon: History, label: 'Atendimentos já feitos', run: () => navigate('/atendimentos/ja-feitos') },
     { icon: CalendarPlus, label: 'Nova marcação', run: () => api.openAppointment() },
     { icon: Receipt, label: 'Registar despesa', run: () => api.openExpense() },
     { icon: BellRing, label: 'Clientes para contactar', run: () => navigate('/manutencao') },

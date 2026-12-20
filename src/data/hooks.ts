@@ -341,6 +341,21 @@ export function useSaveTreatment() {
   )
 }
 
+/** Vários atendimentos de uma vez (ex.: histórico anterior ao sistema), com uma só mensagem no fim. */
+export function useSaveTreatmentsBatch() {
+  return useMutate(
+    async (payloads: SaveTreatmentPayload[]) => {
+      const ids: string[] = []
+      for (const p of payloads) {
+        ids.push((await must(db().rpc('save_treatment', { p_treatment_id: null as unknown as string, p_data: p as never }))) as string)
+      }
+      return ids
+    },
+    [keys.treatments, keys.reminders, keys.products, keys.payments, keys.appointments, ['treatment'], ['treatment_products']],
+    (ids) => (ids.length === 1 ? '1 atendimento registado.' : `${ids.length} atendimentos registados.`),
+  )
+}
+
 export function useDeleteTreatment() {
   return useMutate(
     async ({ id }: { id: string }) => must(db().from('treatments').delete().eq('id', id)),

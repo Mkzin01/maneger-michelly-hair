@@ -577,6 +577,36 @@ await step('Agenda mensal: tocar num dia mostra marcações, duração e horári
   await shot('12c-agenda-dia-grelha')
 })
 
+await step('Registar atendimentos já feitos (histórico anterior ao sistema)', async () => {
+  const past = new Date(Date.parse(`${today}T12:00:00Z`) - 4 * 86400000).toISOString().slice(0, 10)
+  // Na agenda, um dia que já passou oferece o registo rápido
+  await page.goto(`${APP}/agenda?vista=mes&dia=${past}`)
+  await page.getByRole('button', { name: 'Registar atendimento já feito neste dia' }).click()
+  await page.waitForURL(/atendimentos\/ja-feitos\?data=/)
+  const first = page.getByRole('generic', { name: 'Atendimento 1' }).or(page.locator('[aria-label="Atendimento 1"]')).first()
+  assert((await first.getByLabel('Data').inputValue()) === past, 'data do dia não pré-preenchida')
+  await first.getByLabel('Cliente').fill('Ana')
+  await first.getByRole('option', { name: /Ana Silva/ }).click()
+  await first.getByLabel('Serviço').selectOption({ label: 'Hidratação' })
+  await first.getByLabel('Valor').fill('40')
+  await page.getByRole('button', { name: 'Adicionar outro atendimento' }).click()
+  const second = page.locator('[aria-label="Atendimento 2"]')
+  assert((await second.getByLabel('Data').inputValue()) === past, 'a nova linha devia manter a data')
+  await second.getByLabel('Cliente').fill('Rita Antiga')
+  await second.getByRole('button', { name: /Nova cliente: “Rita Antiga”/ }).click()
+  await second.getByText('Rita Antiga').first().waitFor()
+  await second.getByLabel('Serviço').selectOption({ label: 'Retoque de raiz' })
+  await second.getByLabel('Pago').uncheck()
+  await shot('16-atendimentos-ja-feitos')
+  await page.getByRole('button', { name: /Guardar 2 atendimentos/ }).click()
+  await page.getByText('2 atendimentos registados').first().waitFor()
+  const { data: rita } = await api.from('clients').select('id').eq('full_name', 'Rita Antiga').single()
+  const { data: tr } = await api.from('treatments').select('performed_on, price, client_id').eq('performed_on', past)
+  assert(tr.length === 2 && tr.some((t) => t.client_id === rita.id), `atendimentos antigos não gravados: ${JSON.stringify(tr)}`)
+  const { data: pays } = await api.from('payments').select('amount, paid_on').eq('paid_on', past)
+  assert(pays.length === 1 && Number(pays[0].amount) === 40, `pagamento antigo incorreto: ${JSON.stringify(pays)}`)
+})
+
 await step('Modo salão no iPad (horizontal e vertical)', async () => {
   for (const [w, h, n] of [[1180, 820, 'ipad-horizontal'], [820, 1180, 'ipad-vertical']]) {
     const tab = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, timezoneId: 'Europe/Lisbon', locale: 'pt-PT', storageState: await ctx.storageState() })

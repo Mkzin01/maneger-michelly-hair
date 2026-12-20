@@ -19,6 +19,7 @@ const ClientDetailPage = lazy(() => import('@/pages/ClientDetailPage'))
 const AgendaPage = lazy(() => import('@/pages/AgendaPage'))
 const TreatmentsPage = lazy(() => import('@/pages/TreatmentsPage'))
 const TreatmentFormPage = lazy(() => import('@/pages/TreatmentFormPage'))
+const PastTreatmentsPage = lazy(() => import('@/pages/PastTreatmentsPage'))
 const ProductsPage = lazy(() => import('@/pages/ProductsPage'))
 const FinancePage = lazy(() => import('@/pages/FinancePage'))
 const MaintenancePage = lazy(() => import('@/pages/MaintenancePage'))
@@ -106,6 +107,7 @@ export default function App() {
           <Route path="agenda" element={<AgendaPage />} />
           <Route path="atendimentos" element={<TreatmentsPage />} />
           <Route path="atendimentos/novo" element={<TreatmentFormPage />} />
+          <Route path="atendimentos/ja-feitos" element={<PastTreatmentsPage />} />
           <Route path="atendimentos/:id/editar" element={<TreatmentFormPage />} />
           <Route path="produtos" element={<ProductsPage />} />
           <Route path="financeiro" element={<FinancePage />} />
